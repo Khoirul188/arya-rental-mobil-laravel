@@ -37,6 +37,8 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::get('/{booking}', 'show')->name('show');
             });
             Route::middleware('permission:bookings.approve')->group(function () {
+                // scopeBindings: dokumen harus milik pemesanan yang ada di URL.
+                Route::get('/{booking}/dokumen/{document}', 'document')->scopeBindings()->name('document');
                 Route::post('/{booking}/setujui', 'approve')->name('approve');
                 Route::post('/{booking}/tolak', 'reject')->name('reject');
                 Route::post('/{booking}/batalkan', 'cancel')->name('cancel');

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\BookingDocument;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -37,7 +40,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking): View
     {
-        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer']);
+        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer', 'documents']);
 
         // Pemesanan lain untuk mobil yang sama pada jadwal yang bertabrakan.
         $overlaps = Booking::with('customer')
@@ -50,6 +53,17 @@ class BookingController extends Controller
             ->get();
 
         return view('admin.bookings.show', ['booking' => $booking, 'overlaps' => $overlaps]);
+    }
+
+    /** Foto KTP/SIM hanya bisa dibuka lewat sini, setelah login dan cek izin. */
+    public function document(Booking $booking, BookingDocument $document): StreamedResponse
+    {
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+
+        return Storage::disk('local')->response($document->file_path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function approve(Request $request, Booking $booking, BookingService $bookings): RedirectResponse

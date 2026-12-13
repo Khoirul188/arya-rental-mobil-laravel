@@ -6,14 +6,18 @@ use App\Enums\BookingStatus;
 use App\Enums\CarStatus;
 use App\Enums\RentalType;
 use App\Models\Booking;
+use App\Models\BookingDocument;
 use App\Models\Car;
 use App\Models\Customer;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class BookingService
 {
@@ -29,58 +33,81 @@ class BookingService
     /**
      * Menyimpan pengajuan dari website publik dengan status pending.
      *
-     * @param  array<string, string>  $data  hasil validasi StoreBookingRequest
+     * @param  array<string, mixed>  $data  hasil validasi StoreBookingRequest
      */
     public function create(Car $car, array $data): Booking
     {
-        return DB::transaction(function () use ($car, $data) {
-            // Baris mobil dikunci agar pengecekan jadwal tidak balapan dengan persetujuan Admin.
-            $car = Car::whereKey($car->id)->lockForUpdate()->firstOrFail();
-            $start = Carbon::parse($data['start_at']);
-            $end = Carbon::parse($data['end_at']);
+        $stored = [];
 
-            if (! $car->isAvailableBetween($start, $end)) {
-                throw ValidationException::withMessages([
-                    'start_at' => 'Mobil ini sudah terpakai pada jadwal tersebut. Pilih jadwal atau mobil lain.',
+        try {
+            return DB::transaction(function () use ($car, $data, &$stored) {
+                // Baris mobil dikunci agar pengecekan jadwal tidak balapan dengan persetujuan Admin.
+                $car = Car::whereKey($car->id)->lockForUpdate()->firstOrFail();
+                $start = Carbon::parse($data['start_at']);
+                $end = Carbon::parse($data['end_at']);
+
+                if (! $car->isAvailableBetween($start, $end)) {
+                    throw ValidationException::withMessages([
+                        'start_at' => 'Mobil ini sudah terpakai pada jadwal tersebut. Pilih jadwal atau mobil lain.',
+                    ]);
+                }
+
+                $type = RentalType::from($data['rental_type']);
+                $days = self::days($start, $end);
+                $driverFee = $type === RentalType::WithDriver
+                    ? (int) Setting::where('key', 'driver_fee_per_day')->value('value')
+                    : 0;
+
+                // Data pelanggan lama tidak pernah ditimpa oleh isian form publik.
+                $customer = Customer::firstOrCreate([
+                    'phone' => $data['phone'],
+                    'name' => $data['name'],
+                    'address' => $data['address'],
                 ]);
-            }
 
-            $type = RentalType::from($data['rental_type']);
-            $days = self::days($start, $end);
-            $driverFee = $type === RentalType::WithDriver
-                ? (int) Setting::where('key', 'driver_fee_per_day')->value('value')
-                : 0;
+                // Harga disalin ke booking, jadi perubahan harga mobil tidak mengubahnya.
+                $booking = Booking::create([
+                    'booking_code' => $this->newCode(),
+                    'access_token' => Str::random(64),
+                    'customer_id' => $customer->id,
+                    'car_id' => $car->id,
+                    'rental_type' => $type,
+                    'start_at' => $start,
+                    'end_at' => $end,
+                    'pickup_location' => $data['pickup_location'],
+                    'return_location' => $data['return_location'],
+                    'total_days' => $days,
+                    'price_per_day' => $car->price_per_day,
+                    'driver_fee_per_day' => $driverFee,
+                    'driver_fee_total' => $driverFee * $days,
+                    'total_price' => ($car->price_per_day + $driverFee) * $days,
+                    'booking_status' => BookingStatus::Pending,
+                ]);
 
-            // Data pelanggan lama tidak pernah ditimpa oleh isian form publik.
-            $customer = Customer::firstOrCreate([
-                'phone' => $data['phone'],
-                'name' => $data['name'],
-                'address' => $data['address'],
-            ]);
+                $this->log($booking, null, BookingStatus::Pending, null, 'Pengajuan dari website');
 
-            // Harga disalin ke booking, jadi perubahan harga mobil tidak mengubahnya.
-            $booking = Booking::create([
-                'booking_code' => $this->newCode(),
-                'access_token' => Str::random(64),
-                'customer_id' => $customer->id,
-                'car_id' => $car->id,
-                'rental_type' => $type,
-                'start_at' => $start,
-                'end_at' => $end,
-                'pickup_location' => $data['pickup_location'],
-                'return_location' => $data['return_location'],
-                'total_days' => $days,
-                'price_per_day' => $car->price_per_day,
-                'driver_fee_per_day' => $driverFee,
-                'driver_fee_total' => $driverFee * $days,
-                'total_price' => ($car->price_per_day + $driverFee) * $days,
-                'booking_status' => BookingStatus::Pending,
-            ]);
+                // Disimpan di disk privat (storage/app/private), tidak bisa dibuka lewat URL publik.
+                foreach (array_keys(BookingDocument::REQUIRED) as $document) {
+                    if (isset($data[$document])) {
+                        $path = $data[$document]->store('booking-documents/'.$booking->id, 'local');
 
-            $this->log($booking, null, BookingStatus::Pending, null, 'Pengajuan dari website');
+                        if (! $path) {
+                            throw new RuntimeException('Dokumen gagal disimpan.');
+                        }
 
-            return $booking;
-        });
+                        $stored[] = $path;
+                        $booking->documents()->create(['document_type' => $document, 'file_path' => $path]);
+                    }
+                }
+
+                return $booking;
+            });
+        } catch (Throwable $error) {
+            // Transaksi dibatalkan, jadi berkasnya ikut dibuang.
+            Storage::disk('local')->delete($stored);
+
+            throw $error;
+        }
     }
 
     public function approve(Booking $booking, User $admin): void
@@ -96,6 +123,17 @@ class BookingService
 
             if (! $car->isAvailableBetween($booking->start_at, $booking->end_at, $booking->id)) {
                 $this->refuse('Jadwal bentrok dengan pemesanan lain yang sudah disetujui atau jadwal perawatan.');
+            }
+
+            if ($booking->rental_type === RentalType::SelfDrive) {
+                $uploaded = $booking->documents()->pluck('document_type')->all();
+
+                if (array_diff(array_keys(BookingDocument::REQUIRED), $uploaded)) {
+                    $this->refuse('KTP dan SIM belum lengkap. Tolak pengajuan ini atau minta pelanggan memesan ulang.');
+                }
+
+                // Menyetujui berarti Admin sudah memeriksa dokumennya.
+                $booking->documents()->update(['verification_status' => 'verified', 'verified_by' => $admin->id, 'verified_at' => now()]);
             }
 
             $booking->approved_by = $admin->id;

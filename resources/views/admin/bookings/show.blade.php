@@ -47,6 +47,30 @@
       </section>
     </div>
 
+    @can('bookings.approve')
+      @if ($booking->rental_type === \App\Enums\RentalType::SelfDrive)
+        <section class="panel">
+          <div class="panel-head"><h2>Dokumen Pelanggan</h2></div>
+          <div class="docs">
+            @foreach (\App\Models\BookingDocument::REQUIRED as $type => $label)
+              @php $document = $booking->documents->firstWhere('document_type', $type); @endphp
+              <figure>
+                @if ($document)
+                  <a href="{{ route('admin.bookings.document', [$booking, $document]) }}" target="_blank" rel="noopener">
+                    <img src="{{ route('admin.bookings.document', [$booking, $document]) }}" alt="Foto {{ $label }}">
+                  </a>
+                  <figcaption>{{ $label }} &middot; {{ $document->verification_status === 'verified' ? 'Sudah diperiksa' : 'Belum diperiksa' }}</figcaption>
+                @else
+                  <figcaption>{{ $label }} belum diunggah</figcaption>
+                @endif
+              </figure>
+            @endforeach
+          </div>
+          <p class="muted">Klik foto untuk memperbesar. Cocokkan nama dengan pemesan dan periksa masa berlaku SIM.</p>
+        </section>
+      @endif
+    @endcan
+
     @if ($overlaps->isNotEmpty())
       <section class="panel">
         <div class="panel-head"><h2>Jadwal yang Bertabrakan</h2></div>
@@ -68,11 +92,11 @@
           <div class="panel-head"><h2>Keputusan</h2></div>
           @if ($pending)
             @if ($booking->rental_type === \App\Enums\RentalType::SelfDrive)
-              <p class="muted">Lepas kunci: pastikan KTP dan SIM pelanggan sudah diperiksa sebelum menyetujui.</p>
+              <p class="muted">Lepas kunci: periksa foto KTP dan SIM di atas sebelum menyetujui.</p>
             @else
               <p class="muted">Dengan sopir: pastikan ada sopir untuk jadwal ini. Penugasan di sistem dibuat di tahap 9.</p>
             @endif
-            <form method="POST" action="{{ route('admin.bookings.approve', $booking) }}" data-confirm="Setujui pemesanan {{ $booking->booking_code }}?">
+            <form method="POST" action="{{ route('admin.bookings.approve', $booking) }}" data-confirm="Setujui pemesanan {{ $booking->booking_code }}?{{ $booking->rental_type === \App\Enums\RentalType::SelfDrive ? ' Pastikan KTP dan SIM sudah diperiksa.' : '' }}">
               @csrf
               <button class="btn">Setujui Pemesanan</button>
             </form>

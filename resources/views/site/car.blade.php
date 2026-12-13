@@ -48,7 +48,7 @@
               @endforeach
             </div>
           @endif
-          <form id="order-form" class="order-grid" method="POST" action="{{ route('booking.store', $car->slug) }}" data-once>
+          <form id="order-form" class="order-grid" method="POST" action="{{ route('booking.store', $car->slug) }}" enctype="multipart/form-data" data-once>
             @csrf
             {{-- Jebakan bot: orang tidak melihat kolom ini, jadi harus tetap kosong. --}}
             <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -87,7 +87,16 @@
               <label for="ord-return">Lokasi Kembali</label>
               <input id="ord-return" name="return_location" type="text" value="{{ old('return_location') }}" maxlength="255" placeholder="Garasi / alamat pengembalian" required>
             </div>
-            <p class="order-sub" style="grid-column:1/-1">Untuk lepas kunci, siapkan KTP dan SIM. Admin memeriksanya lewat WhatsApp atau saat serah terima.</p>
+            @php $selfDrive = old('rental_type', request('layanan')) !== 'with_driver'; @endphp
+            <div class="doc-fields full" id="ord-docs" @if (! $selfDrive) hidden @endif>
+              @foreach (\App\Models\BookingDocument::REQUIRED as $type => $label)
+                <div class="form-group">
+                  <label for="ord-{{ $type }}">Foto {{ $label }}</label>
+                  <input id="ord-{{ $type }}" name="{{ $type }}" type="file" accept="image/jpeg,image/png,image/webp" data-shrink @required($selfDrive) @disabled(! $selfDrive)>
+                </div>
+              @endforeach
+              <p class="order-sub">Wajib untuk lepas kunci. Foto harus jelas terbaca. Disimpan privat dan hanya dilihat Admin untuk verifikasi.@if ($errors->any()) Pilih ulang fotonya sebelum mengirim lagi.@endif</p>
+            </div>
             <div class="order-actions">
               <button class="btn" type="submit">Kirim Pemesanan</button>
               @if ($site['whatsapp'])

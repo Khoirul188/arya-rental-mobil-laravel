@@ -8,7 +8,9 @@ use App\Models\Car;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BookingTest extends TestCase
@@ -20,6 +22,7 @@ class BookingTest extends TestCase
         parent::setUp();
 
         $this->seed(DatabaseSeeder::class);
+        Storage::fake('local');
         // Pembatas percobaan diuji sendiri di test_pembatas_percobaan.
         $this->withoutMiddleware(ThrottleRequests::class);
     }
@@ -45,6 +48,8 @@ class BookingTest extends TestCase
             'end_at' => now()->addDays(5)->setTime(10, 0)->format('Y-m-d\TH:i'),
             'pickup_location' => 'Garasi',
             'return_location' => 'Garasi',
+            'ktp' => UploadedFile::fake()->create('ktp.jpg', 100, 'image/jpeg'),
+            'sim' => UploadedFile::fake()->create('sim.png', 100, 'image/png'),
         ], $ubah);
     }
 
@@ -211,5 +216,59 @@ class BookingTest extends TestCase
         }
 
         $this->post('/cek-pemesanan', ['code' => 'AR-XXXXXXXX', 'phone' => '081234567890'])->assertStatus(429);
+    }
+
+    public function test_lepas_kunci_wajib_foto_ktp_dan_sim(): void
+    {
+        foreach ([['ktp' => null], ['sim' => null], ['ktp' => UploadedFile::fake()->create('ktp.php', 10, 'application/x-php')],
+            ['sim' => UploadedFile::fake()->create('sim.jpg', 5000, 'image/jpeg')]] as $ubah) {
+            $this->post('/armada/toyota-avanza-g/pesan', $this->isian($ubah))->assertSessionHasErrors(array_key_first($ubah));
+        }
+
+        $this->assertDatabaseCount('bookings', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_dokumen_disimpan_privat_dan_hanya_admin_yang_bisa_melihat(): void
+    {
+        $booking = $this->pesan();
+        $other = $this->pesan(['phone' => '085678901234']);
+        $document = $booking->documents()->where('document_type', 'ktp')->firstOrFail();
+
+        $this->assertSame(['ktp', 'sim'], $booking->documents()->pluck('document_type')->sort()->values()->all());
+        Storage::disk('local')->assertExists($document->file_path);
+
+        $url = "/admin/pemesanan/{$booking->id}/dokumen/{$document->id}";
+        $this->get($url)->assertRedirect('/login');
+
+        $this->actingAs($this->admin());
+        $this->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get("/admin/pemesanan/{$booking->id}")->assertOk()->assertSee($url);
+        // Dokumen milik pemesanan lain tidak bisa diambil lewat URL pemesanan ini.
+        $this->get("/admin/pemesanan/{$other->id}/dokumen/{$document->id}")->assertNotFound();
+
+        $this->actingAs(User::create(['name' => 'Tamu', 'email' => 'tamu@example.test', 'password' => 'rahasia-123', 'is_active' => true]))->get($url)->assertForbidden();
+    }
+
+    public function test_persetujuan_lepas_kunci_butuh_dokumen(): void
+    {
+        $lengkap = $this->pesan();
+        $kurang = $this->pesan(['phone' => '085678901234', 'start_at' => now()->addDays(20)->format('Y-m-d\TH:i'), 'end_at' => now()->addDays(21)->format('Y-m-d\TH:i')]);
+        $kurang->documents()->where('document_type', 'sim')->delete();
+        $this->actingAs($this->admin());
+
+        $this->post("/admin/pemesanan/{$kurang->id}/setujui")->assertSessionHasErrors('booking');
+        $this->assertSame(BookingStatus::Pending, $kurang->refresh()->booking_status);
+
+        $this->post("/admin/pemesanan/{$lengkap->id}/setujui")->assertSessionHasNoErrors();
+        $this->assertSame(['verified', 'verified'], $lengkap->documents()->pluck('verification_status')->all());
+    }
+
+    public function test_dengan_sopir_tidak_perlu_dokumen(): void
+    {
+        $booking = $this->pesan(['rental_type' => 'with_driver', 'ktp' => null, 'sim' => null]);
+
+        $this->assertSame(0, $booking->documents()->count());
+        $this->actingAs($this->admin())->post("/admin/pemesanan/{$booking->id}/setujui")->assertSessionHasNoErrors();
     }
 }

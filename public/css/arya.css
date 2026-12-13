@@ -1794,3 +1794,9 @@
     @media (max-width:680px){.check-form input{flex:0 0 auto}}
     .check-card .confirm-box,.check-card>.wa-note,.check-card>.msg{margin-top:18px}
     .subpage>.wrap>.check-card>.confirm-box:first-child{margin-top:0}
+
+.doc-fields{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.doc-fields[hidden]{display:none}
+.doc-fields .order-sub{grid-column:1/-1;margin:0}
+.doc-fields input{width:100%;min-width:0}
+@media (max-width:680px){.doc-fields{grid-template-columns:1fr}}

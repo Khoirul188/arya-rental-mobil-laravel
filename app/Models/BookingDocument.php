@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BookingDocument extends Model
 {
+    /** Dokumen yang wajib ada untuk layanan lepas kunci. */
+    public const REQUIRED = ['ktp' => 'KTP', 'sim' => 'SIM'];
+
     protected $fillable = [
         'booking_id',
         'document_type',
