@@ -2,9 +2,16 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome');
+// Website publik (tahap 4)
+Route::controller(PublicController::class)->group(function () {
+    Route::get('/', 'home')->name('home');
+    Route::get('/armada', 'fleet')->name('fleet');
+    Route::get('/armada/{car}', 'show')->name('fleet.show');
+    Route::get('/cek-pemesanan', 'status')->name('booking.status');
+});
 
 // Route login dan logout sudah didaftarkan oleh Fortify.
 Route::middleware(['auth', 'active'])->group(function () {
