@@ -37,6 +37,7 @@ class BookingService
      */
     public function create(Car $car, array $data): Booking
     {
+        app(PaymentService::class)->expireOverdue();
         $stored = [];
 
         try {
@@ -112,6 +113,9 @@ class BookingService
 
     public function approve(Booking $booking, User $admin): void
     {
+        // Jadwal yang batas bayarnya sudah lewat tidak boleh menghalangi.
+        app(PaymentService::class)->expireOverdue();
+
         $this->transition($booking, [BookingStatus::Pending], BookingStatus::Approved, $admin, null, function (Booking $booking, Car $car) use ($admin) {
             if ($car->trashed() || $car->status !== CarStatus::Active) {
                 $this->refuse('Mobil sedang tidak aktif, jadi pemesanan tidak bisa disetujui.');
@@ -138,6 +142,8 @@ class BookingService
 
             $booking->approved_by = $admin->id;
             $booking->approved_at = now();
+            // Batas bayar tidak boleh melewati jadwal mulai sewa.
+            $booking->payment_due_at = now()->addHours(PaymentService::dueHours())->min($booking->start_at);
         });
     }
 
@@ -188,12 +194,20 @@ class BookingService
     private function newCode(): string
     {
         do {
-            $code = 'AR-';
-
-            for ($i = 0; $i < 8; $i++) {
-                $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
-            }
+            $code = 'AR-'.self::randomCode();
         } while (Booking::withTrashed()->where('booking_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** 8 karakter acak, dipakai untuk kode booking dan kode pembayaran. */
+    public static function randomCode(): string
+    {
+        $code = '';
+
+        for ($i = 0; $i < 8; $i++) {
+            $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+        }
 
         return $code;
     }

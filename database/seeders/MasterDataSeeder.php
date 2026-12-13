@@ -58,6 +58,8 @@ class MasterDataSeeder extends Seeder
             'whatsapp' => '',
             'address' => '',
             'payment_due_hours' => '24',
+            'dp_percent' => '30',
+            'bank_accounts' => '',
         ] as $key => $value) {
             // firstOrCreate: tidak menimpa pengaturan yang sudah diubah Admin.
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);

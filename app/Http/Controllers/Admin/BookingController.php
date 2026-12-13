@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingDocument;
 use App\Services\BookingService;
+use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,8 @@ class BookingController extends Controller
 {
     public function index(Request $request): View
     {
+        app(PaymentService::class)->expireOverdue();
+
         $search = trim($request->string('q')->toString());
         $status = BookingStatus::tryFrom($request->string('status')->toString());
 
@@ -40,7 +43,10 @@ class BookingController extends Controller
 
     public function show(Booking $booking): View
     {
-        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer', 'documents']);
+        app(PaymentService::class)->expireOverdue();
+        $booking->refresh();
+
+        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer', 'documents', 'payments']);
 
         // Pemesanan lain untuk mobil yang sama pada jadwal yang bertabrakan.
         $overlaps = Booking::with('customer')
@@ -52,7 +58,7 @@ class BookingController extends Controller
             ->orderBy('start_at')
             ->get();
 
-        return view('admin.bookings.show', ['booking' => $booking, 'overlaps' => $overlaps]);
+        return view('admin.bookings.show', ['booking' => $booking, 'overlaps' => $overlaps, 'summary' => PaymentService::summary($booking)]);
     }
 
     /** Foto KTP/SIM hanya bisa dibuka lewat sini, setelah login dan cek izin. */

@@ -34,8 +34,17 @@
         <a @class(['nav-link', 'active' => request()->routeIs('admin.categories.*')]) href="{{ route('admin.categories.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg> Kategori</a>
         <a @class(['nav-link', 'active' => request()->routeIs('admin.prices.*')]) href="{{ route('admin.prices.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg> Harga Sewa</a>
         @endcan
+        @can('payments.verify')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.payments.*')]) href="{{ route('admin.payments.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran
+          @if ($unchecked = \App\Models\Payment::where('payment_status', \App\Enums\PaymentStatus::Pending)->count())
+            <small class="badge">{{ $unchecked }}</small>
+          @endif
+        </a>
+        @endcan
+        @can('settings.manage')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.settings.*')]) href="{{ route('admin.settings.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg> Pengaturan</a>
+        @endcan
         <p class="nav-title">Segera hadir</p>
-        <span class="nav-link soon" title="Dibuat di tahap 7"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran <small>T7</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Sopir &amp; Staf <small>T9</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 10"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> Laporan <small>T10</small></span>
         @else

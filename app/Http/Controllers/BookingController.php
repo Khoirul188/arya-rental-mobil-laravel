@@ -66,6 +66,7 @@ class BookingController extends Controller
             'phone' => ['required', 'string', 'max:20'],
         ], ['required' => 'Isi kode booking dan nomor WhatsApp.']);
 
+        app(\App\Services\PaymentService::class)->expireOverdue();
         $code = strtoupper(trim($data['code']));
         $phone = Phone::normalize($data['phone']);
 

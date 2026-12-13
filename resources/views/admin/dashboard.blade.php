@@ -25,6 +25,16 @@
         </ul>
       </article>
 
+      @can('payments.verify')
+        <article class="card">
+          <div class="card-head"><h2>Pembayaran</h2><a class="chip" href="{{ route('admin.payments.index') }}">Periksa</a></div>
+          <p class="big">{{ $unchecked }} <small>menunggu verifikasi</small></p>
+          <ul class="legend">
+            <li><span>Masuk bulan ini</span><b>Rp{{ number_format($income, 0, ',', '.') }}</b></li>
+          </ul>
+        </article>
+      @endcan
+
       <article class="card">
         <div class="card-head"><h2>Harga Sewa</h2><span class="chip">Per hari</span></div>
         <p class="big mid">Rp{{ number_format($minPrice, 0, ',', '.') }}</p>

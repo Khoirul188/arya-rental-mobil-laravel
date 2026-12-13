@@ -1800,3 +1800,18 @@
 .doc-fields .order-sub{grid-column:1/-1;margin:0}
 .doc-fields input{width:100%;min-width:0}
 @media (max-width:680px){.doc-fields{grid-template-columns:1fr}}
+
+.confirm-box .summary-list{margin-top:16px}
+.notice{margin:12px 0;font-weight:600;color:var(--black)}
+.bank{margin:8px 0 16px;background:#fff;border-radius:8px;padding:12px 16px}
+.bank span{display:block;font-size:.74rem;color:var(--muted)}
+.bank b{color:var(--black);font-weight:600;overflow-wrap:anywhere}
+.pay-form{display:grid;gap:14px;justify-items:start}
+.pay-form fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.pay-form legend{font-weight:600;color:var(--black);margin-bottom:6px;padding:0}
+.pay-form fieldset label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.pay-form .form-group{width:100%}
+.pay-form input[type=file]{width:100%;min-width:0}
+.pay-history{list-style:none;padding:12px 0 0;margin:16px 0;border-top:1px solid #f3d9cc;display:grid;gap:10px;font-size:.83rem}
+.pay-history b,.pay-history span{display:block;overflow-wrap:anywhere}
+.pay-history b{color:var(--black)}

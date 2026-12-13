@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
+use App\Models\Booking;
+use App\Models\Car;
+use App\Models\Payment;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Semua aturan uang ada di sini. Setiap perubahan mengunci baris booking
+ * lebih dulu, sehingga dua orang tidak bisa memproses tagihan yang sama bersamaan.
+ */
+class PaymentService
+{
+    /** Persen DP jika Admin belum mengaturnya. Angka ini asumsi. */
+    public const DEFAULT_DP_PERCENT = 30;
+
+    public const DEFAULT_DUE_HOURS = 24;
+
+    public static function dpPercent(): int
+    {
+        return (int) (Setting::where('key', 'dp_percent')->value('value') ?: self::DEFAULT_DP_PERCENT);
+    }
+
+    public static function dueHours(): int
+    {
+        return (int) (Setting::where('key', 'payment_due_hours')->value('value') ?: self::DEFAULT_DUE_HOURS);
+    }
+
+    public static function bankAccounts(): string
+    {
+        return (string) Setting::where('key', 'bank_accounts')->value('value');
+    }
+
+    /**
+     * Sisa tagihan = total - pembayaran terverifikasi + pengembalian dana (PRD 9.3).
+     * Biaya tambahan dari pengembalian mobil menyusul di tahap 8.
+     *
+     * @return array{total:int, paid:int, refunded:int, net:int, remaining:int, dp:int}
+     */
+    public static function summary(Booking $booking): array
+    {
+        $verified = $booking->payments()->where('payment_status', PaymentStatus::Verified)->get();
+        $refunded = (int) $verified->where('payment_type', PaymentType::Refund)->sum('amount');
+        $paid = (int) $verified->sum('amount') - $refunded;
+        $total = (int) $booking->total_price;
+
+        return [
+            'total' => $total,
+            'paid' => $paid,
+            'refunded' => $refunded,
+            'net' => $paid - $refunded,
+            'remaining' => max(0, $total - $paid + $refunded),
+            // Dibulatkan ke atas per seribu rupiah.
+            'dp' => min($total, (int) ceil($total * self::dpPercent() / 100 / 1000) * 1000),
+        ];
+    }
+
+    public static function hasPending(Booking $booking): bool
+    {
+        return $booking->payments()->where('payment_status', PaymentStatus::Pending)->exists();
+    }
+
+    /**
+     * Pilihan yang boleh dibayar pelanggan. Nominal ditentukan server, bukan diketik pelanggan.
+     *
+     * @return array<string, int> [jenis pembayaran => nominal]
+     */
+    public static function options(Booking $booking): array
+    {
+        $summary = self::summary($booking);
+
+        if ($booking->booking_status !== BookingStatus::Approved || $summary['remaining'] === 0 || self::hasPending($booking)) {
+            return [];
+        }
+
+        if ($summary['net'] > 0) {
+            return [PaymentType::Remaining->value => $summary['remaining']];
+        }
+
+        $options = $summary['dp'] < $summary['remaining'] ? [PaymentType::DownPayment->value => $summary['dp']] : [];
+
+        return $options + [PaymentType::FullPayment->value => $summary['remaining']];
+    }
+
+    /** Pelanggan mengunggah bukti transfer. Statusnya menunggu verifikasi. */
+    public function submitProof(Booking $booking, string $type, UploadedFile $proof): Payment
+    {
+        $this->expireOverdue();
+        $path = null;
+
+        try {
+            return $this->locked($booking, function (Booking $booking) use ($type, $proof, &$path) {
+                $options = self::options($booking);
+
+                if (! isset($options[$type])) {
+                    $this->refuse('Pembayaran ini tidak bisa diproses. Muat ulang halaman untuk melihat status terbaru.');
+                }
+
+                $path = $proof->store('payment-proofs/'.$booking->id, 'local') ?: throw new RuntimeException('Bukti gagal disimpan.');
+
+                return $this->create($booking, PaymentType::from($type), $options[$type], PaymentMethod::BankTransfer, [
+                    'proof_image' => $path,
+                    'payment_status' => PaymentStatus::Pending,
+                ]);
+            });
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+
+            throw $error;
+        }
+    }
+
+    /** Admin mencatat uang yang sudah diterima (tunai atau transfer), langsung terverifikasi. */
+    public function record(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note): Payment
+    {
+        return $this->locked($booking, function (Booking $booking) use ($admin, $amount, $method, $note) {
+            if ($booking->booking_status !== BookingStatus::Approved) {
+                $this->refuse('Pembayaran hanya bisa dicatat untuk pemesanan yang disetujui.');
+            }
+
+            if (self::hasPending($booking)) {
+                $this->refuse('Ada bukti yang menunggu verifikasi. Proses dulu agar tidak tercatat dua kali.');
+            }
+
+            $summary = self::summary($booking);
+
+            if ($amount > $summary['remaining']) {
+                $this->refuse('Nominal melebihi sisa tagihan (Rp'.number_format($summary['remaining'], 0, ',', '.').').');
+            }
+
+            $type = match (true) {
+                $summary['net'] > 0 => PaymentType::Remaining,
+                $amount === $summary['remaining'] => PaymentType::FullPayment,
+                default => PaymentType::DownPayment,
+            };
+
+            return $this->create($booking, $type, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note]);
+        });
+    }
+
+    public function refund(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note): Payment
+    {
+        return $this->locked($booking, function (Booking $booking) use ($admin, $amount, $method, $note) {
+            if (! in_array($booking->booking_status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
+                $this->refuse('Batalkan pemesanannya dulu sebelum mengembalikan dana.');
+            }
+
+            if ($amount > self::summary($booking)['net']) {
+                $this->refuse('Nominal melebihi dana yang sudah diterima.');
+            }
+
+            return $this->create($booking, PaymentType::Refund, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note]);
+        });
+    }
+
+    public function verify(Payment $payment, User $admin): void
+    {
+        $this->locked($payment->booking, function () use ($payment, $admin) {
+            $this->pendingOrFail($payment)->update($this->verifiedBy($admin));
+        });
+    }
+
+    public function reject(Payment $payment, User $admin, string $reason): void
+    {
+        $this->locked($payment->booking, function (Booking $booking) use ($payment, $admin, $reason) {
+            $this->pendingOrFail($payment)->update([
+                'payment_status' => PaymentStatus::Rejected,
+                'verified_by' => $admin->id,
+                'verified_at' => now(),
+                'notes' => $reason,
+            ]);
+
+            // Belum ada uang masuk: beri waktu lagi untuk mengirim bukti yang benar.
+            if ($booking->payment_due_at && self::summary($booking)['net'] === 0) {
+                $extended = now()->addHours(self::dueHours())->min($booking->start_at);
+                $booking->update(['payment_due_at' => $booking->payment_due_at->max($extended)]);
+            }
+        });
+    }
+
+    /**
+     * Pemesanan disetujui yang lewat batas bayar tanpa uang masuk dan tanpa bukti
+     * menunggu menjadi kedaluwarsa, sehingga jadwal mobil bebas lagi.
+     */
+    public function expireOverdue(): int
+    {
+        $overdue = Booking::where('booking_status', BookingStatus::Approved)
+            ->where('payment_due_at', '<', now())
+            ->whereDoesntHave('payments', fn ($q) => $q->where('payment_status', PaymentStatus::Pending))
+            ->get();
+
+        $expired = 0;
+
+        foreach ($overdue as $candidate) {
+            $expired += DB::transaction(function () use ($candidate) {
+                // Urutan kunci sama dengan BookingService: mobil dulu, baru booking.
+                Car::withTrashed()->whereKey($candidate->car_id)->lockForUpdate()->first();
+                $booking = Booking::whereKey($candidate->id)->lockForUpdate()->firstOrFail();
+
+                // Dibaca ulang: bisa saja baru dibayar atau sudah diproses.
+                if ($booking->booking_status !== BookingStatus::Approved || ! $booking->payment_due_at?->isPast()
+                    || self::hasPending($booking) || self::summary($booking)['net'] > 0) {
+                    return 0;
+                }
+
+                $booking->update(['booking_status' => BookingStatus::Expired]);
+                $booking->statusHistories()->create([
+                    'old_status' => BookingStatus::Approved->value,
+                    'new_status' => BookingStatus::Expired->value,
+                    'description' => 'Lewat batas pembayaran',
+                ]);
+
+                return 1;
+            });
+        }
+
+        return $expired;
+    }
+
+    private function locked(Booking $booking, callable $work): mixed
+    {
+        return DB::transaction(fn () => $work(Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail()));
+    }
+
+    /** Status dibaca ulang setelah booking dikunci: bisa saja sudah diproses pengguna lain. */
+    private function pendingOrFail(Payment $payment): Payment
+    {
+        $fresh = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+        if ($fresh->payment_status !== PaymentStatus::Pending) {
+            $this->refuse('Pembayaran ini sudah diproses.');
+        }
+
+        return $fresh;
+    }
+
+    /** @return array<string, mixed> */
+    private function verifiedBy(User $admin): array
+    {
+        return ['payment_status' => PaymentStatus::Verified, 'verified_by' => $admin->id, 'verified_at' => now()];
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function create(Booking $booking, PaymentType $type, int $amount, PaymentMethod $method, array $extra): Payment
+    {
+        return $booking->payments()->create([
+            'payment_code' => 'PAY-'.BookingService::randomCode(),
+            'payment_type' => $type,
+            'amount' => $amount,
+            'payment_method' => $method,
+            'payment_date' => now(),
+        ] + $extra);
+    }
+
+    private function refuse(string $message): never
+    {
+        throw ValidationException::withMessages(['payment' => $message]);
+    }
+}

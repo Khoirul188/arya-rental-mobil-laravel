@@ -7,6 +7,10 @@ use App\Enums\CarStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Car;
+use App\Models\Payment;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
+use App\Services\PaymentService;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +19,12 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
+        app(PaymentService::class)->expireOverdue();
+
+        // Uang masuk bulan ini: pembayaran terverifikasi dikurangi pengembalian dana.
+        $month = Payment::where('payment_status', PaymentStatus::Verified)
+            ->whereBetween('verified_at', [now()->startOfMonth(), now()->endOfMonth()]);
+
         $search = trim($request->string('q')->toString());
         $status = CarStatus::tryFrom($request->string('status')->toString());
 
@@ -35,6 +45,9 @@ class DashboardController extends Controller
             'approved' => BookingStatus::Approved->value,
             'minPrice' => (int) Car::min('price_per_day'),
             'maxPrice' => (int) Car::max('price_per_day'),
+            'unchecked' => Payment::where('payment_status', PaymentStatus::Pending)->count(),
+            'income' => (int) (clone $month)->where('payment_type', '!=', PaymentType::Refund)->sum('amount')
+                - (int) (clone $month)->where('payment_type', PaymentType::Refund)->sum('amount'),
             'driverFee' => (int) Setting::where('key', 'driver_fee_per_day')->value('value'),
         ]);
     }

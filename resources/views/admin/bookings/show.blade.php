@@ -5,6 +5,14 @@
     $message = 'Halo '.$booking->customer->name.', pemesanan '.$booking->booking_code.' ('.$booking->car->name.', '
         .$booking->start_at->format('d/m/Y H:i').') berstatus: '.$booking->booking_status->label().'.';
     $rupiah = fn ($value) => 'Rp'.number_format($value, 0, ',', '.');
+
+    // Setelah disetujui, pesan WhatsApp sekalian berisi tagihan dan tautan bayar.
+    if ($approved && $summary['remaining'] > 0) {
+        $message .= ' Sisa tagihan '.$rupiah($summary['remaining'])
+            .($summary['net'] === 0 ? ' (DP minimal '.$rupiah($summary['dp']).')' : '')
+            .($summary['net'] === 0 && $booking->payment_due_at ? ', dibayar paling lambat '.$booking->payment_due_at->format('d/m/Y H:i') : '')
+            .'. Bayar dan unggah bukti di: '.route('booking.payment', $booking->access_token);
+    }
   @endphp
   <div class="page">
     <header class="page-head">
@@ -71,6 +79,10 @@
       @endif
     @endcan
 
+    @if ($approved || $booking->payments->isNotEmpty())
+      @include('admin.bookings.payments')
+    @endif
+
     @if ($overlaps->isNotEmpty())
       <section class="panel">
         <div class="panel-head"><h2>Jadwal yang Bertabrakan</h2></div>
@@ -124,7 +136,7 @@
           <li>
             <span class="muted">{{ $history->created_at?->format('d/m/Y H:i') }}</span>
             <b>{{ \App\Enums\BookingStatus::from($history->new_status)->label() }}</b>
-            oleh {{ $history->changer?->name ?? 'Pelanggan' }}
+            oleh {{ $history->changer?->name ?? ($history->new_status === 'expired' ? 'Sistem' : 'Pelanggan') }}
             @if ($history->description) <span class="muted">({{ $history->description }})</span> @endif
           </li>
         @endforeach

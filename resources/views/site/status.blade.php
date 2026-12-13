@@ -39,6 +39,11 @@
               <div class="wa-note">Alasan: {{ $reason }}</div>
             @endif
             <x-site.booking-summary :booking="$booking" />
+            @if ($booking->booking_status->value === 'approved' || $booking->payments()->exists())
+              <div class="actions">
+                <a class="btn" href="{{ route('booking.payment', $booking->access_token) }}" rel="noreferrer">Pembayaran &amp; unggah bukti</a>
+              </div>
+            @endif
           </div>
         @endif
       </div>

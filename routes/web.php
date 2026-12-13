@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,13 @@ Route::controller(BookingController::class)->group(function () {
     Route::get('/pemesanan/berhasil', 'done')->name('booking.done');
     Route::get('/cek-pemesanan', 'status')->name('booking.status');
     Route::post('/cek-pemesanan', 'check')->middleware('throttle:10,1')->name('booking.check');
+});
+
+// Halaman bayar pelanggan (tahap 7). Token acak menggantikan login.
+Route::controller(PaymentController::class)->prefix('pembayaran/{token}')->group(function () {
+    Route::get('/', 'show')->middleware('throttle:60,1')->name('booking.payment');
+    Route::post('/', 'store')->middleware('throttle:5,1')->name('booking.payment.store');
+    Route::get('/kuitansi', 'receipt')->middleware('throttle:60,1')->name('booking.receipt');
 });
 
 // Route login dan logout sudah didaftarkan oleh Fortify.
@@ -43,6 +51,26 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('/{booking}/tolak', 'reject')->name('reject');
                 Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
             });
+        });
+
+        // Pembayaran (tahap 7)
+        Route::controller(Admin\PaymentController::class)->group(function () {
+            Route::middleware('permission:payments.verify')->prefix('pembayaran')->name('payments.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{payment}/bukti', 'proof')->name('proof');
+                Route::post('/{payment}/verifikasi', 'verify')->name('verify');
+                Route::post('/{payment}/tolak', 'reject')->name('reject');
+            });
+            Route::middleware('permission:payments.record')->group(function () {
+                Route::post('pemesanan/{booking}/pembayaran', 'store')->name('bookings.payments.store');
+                Route::post('pemesanan/{booking}/refund', 'refund')->name('bookings.payments.refund');
+            });
+            Route::get('pemesanan/{booking}/kuitansi', 'receipt')->middleware('permission:bookings.view')->name('bookings.receipt');
+        });
+
+        Route::middleware('permission:settings.manage')->group(function () {
+            Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings.edit');
+            Route::put('pengaturan', [Admin\SettingController::class, 'update'])->name('settings.update');
         });
 
         Route::middleware('permission:cars.manage')->group(function () {

@@ -27,6 +27,9 @@ class PublicController extends Controller
 
     public function fleet(Request $request): View
     {
+        // Membebaskan jadwal yang batas bayarnya sudah lewat.
+        app(\App\Services\PaymentService::class)->expireOverdue();
+
         [$query, $error] = $this->search($request);
         $category = $request->string('kategori')->toString() ?: null;
 
@@ -61,6 +64,9 @@ class PublicController extends Controller
 
     public function show(Request $request, string $car): View
     {
+        // Membebaskan jadwal yang batas bayarnya sudah lewat.
+        app(\App\Services\PaymentService::class)->expireOverdue();
+
         [$query] = $this->search($request);
         $car = $this->activeCars()->where('slug', $car)->firstOrFail();
 
