@@ -9,13 +9,38 @@
   <div class="subpage">
     <div class="wrap">
       <div class="check-card">
-        {{-- Pencarian status dibuat di tahap 6: wajib kode DAN nomor WhatsApp (PRD 9.5). --}}
-        <form class="check-form" novalidate>
-          <input type="text" placeholder="Kode booking" aria-label="Kode booking" required>
-          <input type="tel" inputmode="numeric" placeholder="Nomor WhatsApp" aria-label="Nomor WhatsApp" required>
-          <button class="btn" type="submit" disabled>Cek Status</button>
+        <form class="check-form" method="POST" action="{{ route('booking.check') }}" novalidate>
+          @csrf
+          <input type="text" name="code" value="{{ $code }}" maxlength="20" placeholder="Kode booking" aria-label="Kode booking" autocomplete="off" required>
+          <input type="tel" name="phone" value="{{ $phone }}" maxlength="20" placeholder="Nomor WhatsApp" aria-label="Nomor WhatsApp" required>
+          <button class="btn" type="submit">Cek Status</button>
         </form>
-        <p class="msg">Cek status online segera tersedia.</p>
+        @if ($errors->any())
+          <p class="msg" role="alert">{{ $errors->first() }}</p>
+        @endif
+
+        @if ($searched && ! $booking)
+          <div class="wa-note">Data tidak ditemukan. Periksa kembali kode booking dan nomor WhatsApp Anda.</div>
+        @elseif ($booking)
+          @php
+            $tone = match ($booking->booking_status->value) {
+                'approved', 'completed' => 'ok',
+                'pending' => '',
+                default => 'bad',
+            };
+            $reason = in_array($booking->booking_status->value, ['rejected', 'cancelled'], true)
+                ? $booking->statusHistories->sortByDesc('id')->first()?->description
+                : null;
+          @endphp
+          <div class="confirm-box">
+            <span class="status-badge {{ $tone }}">Status: {{ $booking->booking_status->label() }}</span>
+            <div class="booking-code">{{ $booking->booking_code }}</div>
+            @if ($reason)
+              <div class="wa-note">Alasan: {{ $reason }}</div>
+            @endif
+            <x-site.booking-summary :booking="$booking" />
+          </div>
+        @endif
       </div>
     </div>
   </div>

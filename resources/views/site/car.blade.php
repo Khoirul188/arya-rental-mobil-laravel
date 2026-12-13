@@ -38,46 +38,58 @@
         <div class="order-card">
           <h2>Form Pemesanan</h2>
           <p class="order-sub">Tanpa perlu membuat akun. Admin akan segera menghubungi Anda via WhatsApp.</p>
-          {{-- Penyimpanan pemesanan dibuat di tahap 6, karena itu tombol kirim masih nonaktif. --}}
-          <form id="order-form" class="order-grid" novalidate>
+          @if ($unavailable)
+            <p class="msg">Mobil ini sudah terpakai pada jadwal pencarian Anda. Ubah jadwal atau pilih mobil lain.</p>
+          @endif
+          @if ($errors->any())
+            <div class="msg" role="alert">
+              @foreach ($errors->all() as $error)
+                <div>{{ $error }}</div>
+              @endforeach
+            </div>
+          @endif
+          <form id="order-form" class="order-grid" method="POST" action="{{ route('booking.store', $car->slug) }}" data-once>
+            @csrf
+            {{-- Jebakan bot: orang tidak melihat kolom ini, jadi harus tetap kosong. --}}
+            <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <div class="form-group">
               <label for="ord-name">Nama Lengkap</label>
-              <input id="ord-name" type="text" placeholder="Nama Anda" required>
+              <input id="ord-name" name="name" type="text" value="{{ old('name') }}" maxlength="100" placeholder="Nama Anda" autocomplete="name" required>
             </div>
             <div class="form-group">
               <label for="ord-wa">Nomor WhatsApp</label>
-              <input id="ord-wa" type="tel" inputmode="numeric" pattern="(08|62)[0-9]{8,13}" placeholder="08xxxxxxxxxx" required>
+              <input id="ord-wa" name="phone" type="tel" value="{{ old('phone') }}" maxlength="20" placeholder="08xxxxxxxxxx" autocomplete="tel" required>
             </div>
             <div class="form-group full">
               <label for="ord-addr">Alamat</label>
-              <textarea id="ord-addr" placeholder="Alamat domisili saat ini" required></textarea>
+              <textarea id="ord-addr" name="address" maxlength="500" placeholder="Alamat domisili saat ini" required>{{ old('address') }}</textarea>
             </div>
             <div class="form-group">
               <label for="ord-start">Jadwal Mulai</label>
-              <input id="ord-start" type="datetime-local" value="{{ request('mulai') }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+              <input id="ord-start" name="start_at" type="datetime-local" value="{{ old('start_at', request('mulai')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
             </div>
             <div class="form-group">
               <label for="ord-end">Jadwal Selesai</label>
-              <input id="ord-end" type="datetime-local" value="{{ request('selesai') }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+              <input id="ord-end" name="end_at" type="datetime-local" value="{{ old('end_at', request('selesai')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
             </div>
             <div class="form-group full">
               <label for="ord-service">Jenis Layanan</label>
-              <select id="ord-service">
-                <option value="self_drive" @selected(request('layanan') === 'self_drive')>Lepas kunci</option>
-                <option value="with_driver" @selected(request('layanan') === 'with_driver')>Dengan sopir</option>
+              <select id="ord-service" name="rental_type">
+                <option value="self_drive" @selected(old('rental_type', request('layanan')) === 'self_drive')>Lepas kunci</option>
+                <option value="with_driver" @selected(old('rental_type', request('layanan')) === 'with_driver')>Dengan sopir</option>
               </select>
             </div>
             <div class="form-group">
               <label for="ord-pickup">Lokasi Ambil</label>
-              <input id="ord-pickup" type="text" placeholder="Garasi / alamat penjemputan" required>
+              <input id="ord-pickup" name="pickup_location" type="text" value="{{ old('pickup_location') }}" maxlength="255" placeholder="Garasi / alamat penjemputan" required>
             </div>
             <div class="form-group">
               <label for="ord-return">Lokasi Kembali</label>
-              <input id="ord-return" type="text" placeholder="Garasi / alamat pengembalian" required>
+              <input id="ord-return" name="return_location" type="text" value="{{ old('return_location') }}" maxlength="255" placeholder="Garasi / alamat pengembalian" required>
             </div>
-            <p class="msg" style="grid-column:1/-1">Pengiriman pemesanan online segera tersedia.</p>
+            <p class="order-sub" style="grid-column:1/-1">Untuk lepas kunci, siapkan KTP dan SIM. Admin memeriksanya lewat WhatsApp atau saat serah terima.</p>
             <div class="order-actions">
-              <button class="btn" type="submit" disabled>Kirim Pemesanan</button>
+              <button class="btn" type="submit">Kirim Pemesanan</button>
               @if ($site['whatsapp'])
                 <a class="btn dark" target="_blank" rel="noopener"
                   href="https://wa.me/{{ $site['whatsapp'] }}?text={{ rawurlencode('Halo, saya ingin bertanya tentang sewa '.$car->name) }}">Tanya lewat WhatsApp</a>

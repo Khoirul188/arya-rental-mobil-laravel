@@ -101,3 +101,12 @@ if (estimate) {
   [start, end, service].forEach((field) => field.addEventListener('change', update));
   update();
 }
+
+// Cegah formulir terkirim dua kali karena tombol ditekan berulang
+document.querySelectorAll('form[data-once]').forEach((form) => {
+  form.addEventListener('submit', () => {
+    form.querySelector('button[type="submit"]').disabled = true;
+  });
+});
+// Tombol "kembali" di browser: aktifkan lagi tombolnya
+addEventListener('pageshow', () => document.querySelectorAll('form[data-once] button[type="submit"]').forEach((button) => (button.disabled = false)));

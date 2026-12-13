@@ -17,7 +17,7 @@
       </article>
 
       <article class="card">
-        <div class="card-head"><h2>Pemesanan</h2><span class="chip">Semua</span></div>
+        <div class="card-head"><h2>Pemesanan</h2><a class="chip" href="{{ route('admin.bookings.index', ['status' => $pending]) }}">Periksa</a></div>
         <p class="big">{{ $bookingCounts[$pending] ?? 0 }} <small>menunggu</small></p>
         <ul class="legend">
           <li><span>Disetujui</span><b>{{ $bookingCounts[$approved] ?? 0 }}</b></li>

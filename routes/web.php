@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
@@ -11,7 +12,14 @@ Route::controller(PublicController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/armada', 'fleet')->name('fleet');
     Route::get('/armada/{car}', 'show')->name('fleet.show');
+});
+
+// Pemesanan publik (tahap 6). throttle membatasi percobaan per menit dari satu alamat IP.
+Route::controller(BookingController::class)->group(function () {
+    Route::post('/armada/{car}/pesan', 'store')->middleware('throttle:5,1')->name('booking.store');
+    Route::get('/pemesanan/berhasil', 'done')->name('booking.done');
     Route::get('/cek-pemesanan', 'status')->name('booking.status');
+    Route::post('/cek-pemesanan', 'check')->middleware('throttle:10,1')->name('booking.check');
 });
 
 // Route login dan logout sudah didaftarkan oleh Fortify.
@@ -21,6 +29,19 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Dashboard Admin dan manajemen armada (tahap 5)
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
+
+        // Pemesanan (tahap 6)
+        Route::controller(Admin\BookingController::class)->prefix('pemesanan')->name('bookings.')->group(function () {
+            Route::middleware('permission:bookings.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{booking}', 'show')->name('show');
+            });
+            Route::middleware('permission:bookings.approve')->group(function () {
+                Route::post('/{booking}/setujui', 'approve')->name('approve');
+                Route::post('/{booking}/tolak', 'reject')->name('reject');
+                Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
+            });
+        });
 
         Route::middleware('permission:cars.manage')->group(function () {
             Route::resource('kategori', Admin\CategoryController::class)

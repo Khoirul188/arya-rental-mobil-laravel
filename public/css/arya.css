@@ -1785,3 +1785,12 @@
     .check-form input{min-width:0}
     .detail-grid>*,.order-grid>*{min-width:0}
     .detail-switch select{width:100%;text-overflow:ellipsis}
+
+    /* Tahap 6 */
+    .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+    .status-badge.bad{background:#fdecea;color:#a12622}
+    .est-box span{display:block}
+    .check-form input{min-height:48px}
+    @media (max-width:680px){.check-form input{flex:0 0 auto}}
+    .check-card .confirm-box,.check-card>.wa-note,.check-card>.msg{margin-top:18px}
+    .subpage>.wrap>.check-card>.confirm-box:first-child{margin-top:0}

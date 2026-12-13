@@ -19,7 +19,7 @@ class PublicController extends Controller
     public function home(): View
     {
         return view('site.home', [
-            'site' => $this->site(),
+            'site' => self::site(),
             'cars' => $this->activeCars()->orderBy('price_per_day')->take(6)->get(),
             'testimonials' => Testimonial::where('is_published', true)->latest()->take(4)->get(),
         ]);
@@ -32,10 +32,12 @@ class PublicController extends Controller
 
         $cars = $this->activeCars()
             ->when($category, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $category)))
+            ->when(isset($query['mulai']), fn ($q) => $q->availableBetween(
+                Carbon::parse($query['mulai']), Carbon::parse($query['selesai'])))
             ->orderBy('price_per_day')
             ->get();
 
-        $summary = $cars->count().' armada';
+        $summary = $cars->count().(isset($query['mulai']) ? ' armada tersedia' : ' armada');
 
         if (isset($query['layanan'])) {
             $summary .= ' · '.RentalType::from($query['layanan'])->label();
@@ -47,7 +49,7 @@ class PublicController extends Controller
         }
 
         return view('site.fleet', [
-            'site' => $this->site(),
+            'site' => self::site(),
             'cars' => $cars,
             'categories' => Category::whereHas('cars', fn ($q) => $q->where('status', CarStatus::Active))->get(),
             'category' => $category,
@@ -60,19 +62,17 @@ class PublicController extends Controller
     public function show(Request $request, string $car): View
     {
         [$query] = $this->search($request);
+        $car = $this->activeCars()->where('slug', $car)->firstOrFail();
 
         return view('site.car', [
-            'site' => $this->site(),
-            'car' => $this->activeCars()->where('slug', $car)->firstOrFail(),
+            'site' => self::site(),
+            'car' => $car,
+            'unavailable' => isset($query['mulai'])
+                && ! $car->isAvailableBetween(Carbon::parse($query['mulai']), Carbon::parse($query['selesai'])),
             'cars' => $this->activeCars()->orderBy('price_per_day')->get(),
             'query' => $query,
             'driverFee' => (int) Setting::where('key', 'driver_fee_per_day')->value('value'),
         ]);
-    }
-
-    public function status(): View
-    {
-        return view('site.status', ['site' => $this->site()]);
     }
 
     private function activeCars()
@@ -108,7 +108,7 @@ class PublicController extends Controller
     }
 
     /** Data usaha dari tabel settings, dipakai di semua halaman publik. */
-    private function site(): array
+    public static function site(): array
     {
         $settings = Setting::pluck('value', 'key');
         $get = fn (string $key, string $default) => ($settings[$key] ?? '') ?: $default;

@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\BookingStatus;
 use App\Enums\CarStatus;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -56,5 +59,31 @@ class Car extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Mobil yang tidak terpakai pada periode itu. Bentrok jika
+     * existing_start < requested_end AND existing_end > requested_start (PRD 9.1).
+     * Pengajuan yang masih pending tidak menahan jadwal.
+     */
+    public function scopeAvailableBetween(Builder $query, CarbonInterface $start, CarbonInterface $end, ?int $exceptBookingId = null): void
+    {
+        $query
+            ->whereDoesntHave('bookings', fn (Builder $booking) => $booking
+                ->where('booking_status', BookingStatus::Approved)
+                ->when($exceptBookingId, fn ($q) => $q->whereKeyNot($exceptBookingId))
+                ->where(fn ($q) => $q
+                    ->where(fn ($overlap) => $overlap->where('start_at', '<', $end)->where('end_at', '>', $start))
+                    // Sudah diserahterimakan tetapi belum kembali: tetap terpakai.
+                    ->orWhere(fn ($out) => $out->whereHas('handover')->whereDoesntHave('rentalReturn'))))
+            ->whereDoesntHave('maintenances', fn (Builder $maintenance) => $maintenance
+                ->whereNotIn('status', ['completed', 'cancelled'])
+                ->where('start_at', '<', $end)
+                ->where(fn ($q) => $q->whereNull('end_at')->orWhere('end_at', '>', $start)));
+    }
+
+    public function isAvailableBetween(CarbonInterface $start, CarbonInterface $end, ?int $exceptBookingId = null): bool
+    {
+        return static::withTrashed()->whereKey($this->id)->availableBetween($start, $end, $exceptBookingId)->exists();
     }
 }

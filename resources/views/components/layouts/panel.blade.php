@@ -22,13 +22,19 @@
       <nav class="nav" aria-label="Menu dashboard">
         @role('admin')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+        @can('bookings.view')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.bookings.*')]) href="{{ route('admin.bookings.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Pemesanan
+          @if ($waiting = \App\Models\Booking::where('booking_status', \App\Enums\BookingStatus::Pending)->count())
+            <small class="badge">{{ $waiting }}</small>
+          @endif
+        </a>
+        @endcan
         @can('cars.manage')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.cars.*')]) href="{{ route('admin.cars.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2v-4l-2-1-3-5H7l-3 5-2 1v4h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg> Mobil</a>
         <a @class(['nav-link', 'active' => request()->routeIs('admin.categories.*')]) href="{{ route('admin.categories.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg> Kategori</a>
         <a @class(['nav-link', 'active' => request()->routeIs('admin.prices.*')]) href="{{ route('admin.prices.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg> Harga Sewa</a>
         @endcan
         <p class="nav-title">Segera hadir</p>
-        <span class="nav-link soon" title="Dibuat di tahap 6"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Pemesanan <small>T6</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 7"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran <small>T7</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Sopir &amp; Staf <small>T9</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 10"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> Laporan <small>T10</small></span>
