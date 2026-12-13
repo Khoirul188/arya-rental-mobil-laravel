@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Car;
-use Illuminate\Support\Facades\Storage;
 
 class CarPhoto
 {
@@ -15,7 +14,7 @@ class CarPhoto
         $image = $car->images->sortByDesc('is_primary')->first();
 
         if ($image) {
-            return Storage::disk('public')->url($image->image_path);
+            return asset('storage/'.$image->image_path);
         }
 
         if (is_file(public_path("images/armada/{$car->slug}.webp"))) {

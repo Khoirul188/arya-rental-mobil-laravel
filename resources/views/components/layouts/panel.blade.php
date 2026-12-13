@@ -1,0 +1,66 @@
+@props(['title'])
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ $title }} - Arya Rental</title>
+  <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/panel.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <aside class="side" id="side">
+      <div class="side-head">
+        <a class="brand" href="{{ route('dashboard') }}">
+          <img src="{{ asset('images/logo-arya-rental.svg') }}" width="34" height="30" alt="">
+          <span><b>ARYA</b><b>RENTAL</b></span>
+        </a>
+        <button type="button" class="burger" id="burger" aria-label="Buka menu" aria-expanded="false">&#9776;</button>
+      </div>
+
+      <nav class="nav" aria-label="Menu dashboard">
+        @role('admin')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+        @can('cars.manage')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.cars.*')]) href="{{ route('admin.cars.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2v-4l-2-1-3-5H7l-3 5-2 1v4h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg> Mobil</a>
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.categories.*')]) href="{{ route('admin.categories.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg> Kategori</a>
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.prices.*')]) href="{{ route('admin.prices.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg> Harga Sewa</a>
+        @endcan
+        <p class="nav-title">Segera hadir</p>
+        <span class="nav-link soon" title="Dibuat di tahap 6"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Pemesanan <small>T6</small></span>
+        <span class="nav-link soon" title="Dibuat di tahap 7"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran <small>T7</small></span>
+        <span class="nav-link soon" title="Dibuat di tahap 9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Sopir &amp; Staf <small>T9</small></span>
+        <span class="nav-link soon" title="Dibuat di tahap 10"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> Laporan <small>T10</small></span>
+        @else
+        <a class="nav-link active" href="{{ route('dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+        @endrole
+
+        <div class="side-foot">
+          <a class="nav-link" href="{{ route('home') }}" target="_blank" rel="noopener">Lihat website &#8599;</a>
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="logout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Keluar</button>
+          </form>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="content">
+      @if (session('status'))
+        <p class="alert ok" role="status">{{ session('status') }}</p>
+      @endif
+      @if ($errors->any())
+        <div class="alert err" role="alert">
+          @foreach ($errors->all() as $error)
+            <div>{{ $error }}</div>
+          @endforeach
+        </div>
+      @endif
+
+      {{ $slot }}
+    </div>
+  </div>
+  <script src="{{ asset('js/panel.js') }}" defer></script>
+</body>
+</html>
