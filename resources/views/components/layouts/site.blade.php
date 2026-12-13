@@ -123,5 +123,6 @@
   </footer>
 
   <script src="{{ asset('js/arya.js') }}" defer></script>
+  <script src="{{ asset('js/shrink.js') }}" defer></script>
 </body>
 </html>

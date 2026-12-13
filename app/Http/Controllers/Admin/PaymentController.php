@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -86,15 +87,21 @@ class PaymentController extends Controller
         return view('receipt', ['booking' => $booking, 'summary' => PaymentService::summary($booking), 'site' => PublicController::site()]);
     }
 
-    /** @return array{amount:int, method:PaymentMethod, note:?string} */
+    /** @return array{amount:int, method:PaymentMethod, note:?string, proof:?UploadedFile} */
     private function input(Request $request): array
     {
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'note' => ['nullable', 'string', 'max:500'],
-        ], ['amount.required' => 'Isi nominalnya.', 'amount.integer' => 'Nominal harus angka tanpa titik.', 'amount.min' => 'Nominal harus lebih dari 0.']);
+            // Tunai tidak punya bukti, jadi berkasnya diabaikan.
+            'proof' => ['exclude_unless:method,bank_transfer', 'required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+        ], [
+            'proof.required' => 'Transfer bank wajib disertai bukti.',
+            'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
+            'proof.max' => 'Ukuran bukti maksimal 4 MB.',
+            'proof.uploaded' => 'Bukti gagal diunggah. Coba berkas yang lebih kecil.','amount.required' => 'Isi nominalnya.', 'amount.integer' => 'Nominal harus angka tanpa titik.', 'amount.min' => 'Nominal harus lebih dari 0.']);
 
-        return ['amount' => (int) $data['amount'], 'method' => PaymentMethod::from($data['method']), 'note' => $data['note'] ?? null];
+        return ['amount' => (int) $data['amount'], 'method' => PaymentMethod::from($data['method']), 'note' => $data['note'] ?? null, 'proof' => $data['proof'] ?? null];
     }
 }

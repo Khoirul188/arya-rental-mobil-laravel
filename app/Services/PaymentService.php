@@ -125,37 +125,15 @@ class PaymentService
         }
     }
 
-    /** Admin mencatat uang yang sudah diterima (tunai atau transfer), langsung terverifikasi. */
-    public function record(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note): Payment
+    /** Admin mencatat uang yang sudah diterima, langsung terverifikasi. Transfer wajib disertai bukti. */
+    public function record(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note, ?UploadedFile $proof = null): Payment
     {
-        return $this->locked($booking, function (Booking $booking) use ($admin, $amount, $method, $note) {
-            if ($booking->booking_status !== BookingStatus::Approved) {
-                $this->refuse('Pembayaran hanya bisa dicatat untuk pemesanan yang disetujui.');
-            }
-
-            if (self::hasPending($booking)) {
-                $this->refuse('Ada bukti yang menunggu verifikasi. Proses dulu agar tidak tercatat dua kali.');
-            }
-
-            $summary = self::summary($booking);
-
-            if ($amount > $summary['remaining']) {
-                $this->refuse('Nominal melebihi sisa tagihan (Rp'.number_format($summary['remaining'], 0, ',', '.').').');
-            }
-
-            $type = match (true) {
-                $summary['net'] > 0 => PaymentType::Remaining,
-                $amount === $summary['remaining'] => PaymentType::FullPayment,
-                default => PaymentType::DownPayment,
-            };
-
-            return $this->create($booking, $type, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note]);
-        });
+        return $this->withProof($booking, $method, $proof, fn (Booking $booking, ?string $path) => $this->recordLocked($booking, $admin, $amount, $method, $note, $path));
     }
 
-    public function refund(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note): Payment
+    public function refund(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note, ?UploadedFile $proof = null): Payment
     {
-        return $this->locked($booking, function (Booking $booking) use ($admin, $amount, $method, $note) {
+        return $this->withProof($booking, $method, $proof, function (Booking $booking, ?string $path) use ($admin, $amount, $method, $note) {
             if (! in_array($booking->booking_status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
                 $this->refuse('Batalkan pemesanannya dulu sebelum mengembalikan dana.');
             }
@@ -164,8 +142,59 @@ class PaymentService
                 $this->refuse('Nominal melebihi dana yang sudah diterima.');
             }
 
-            return $this->create($booking, PaymentType::Refund, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note]);
+            return $this->create($booking, PaymentType::Refund, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note, 'proof_image' => $path]);
         });
+    }
+
+    /** Menyimpan bukti transfer ke disk privat, dan membuangnya lagi jika pencatatan gagal. */
+    private function withProof(Booking $booking, PaymentMethod $method, ?UploadedFile $proof, callable $work): Payment
+    {
+        if ($method === PaymentMethod::BankTransfer && ! $proof) {
+            $this->refuse('Transfer bank wajib disertai bukti.');
+        }
+
+        $path = null;
+
+        try {
+            return $this->locked($booking, function (Booking $booking) use ($method, $proof, $work, &$path) {
+                if ($method === PaymentMethod::BankTransfer) {
+                    $path = $proof->store('payment-proofs/'.$booking->id, 'local') ?: throw new RuntimeException('Bukti gagal disimpan.');
+                }
+
+                return $work($booking, $path);
+            });
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+
+            throw $error;
+        }
+    }
+
+    private function recordLocked(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note, ?string $path): Payment
+    {
+        if ($booking->booking_status !== BookingStatus::Approved) {
+            $this->refuse('Pembayaran hanya bisa dicatat untuk pemesanan yang disetujui.');
+        }
+
+        if (self::hasPending($booking)) {
+            $this->refuse('Ada bukti yang menunggu verifikasi. Proses dulu agar tidak tercatat dua kali.');
+        }
+
+        $summary = self::summary($booking);
+
+        if ($amount > $summary['remaining']) {
+            $this->refuse('Nominal melebihi sisa tagihan (Rp'.number_format($summary['remaining'], 0, ',', '.').').');
+        }
+
+        $type = match (true) {
+            $summary['net'] > 0 => PaymentType::Remaining,
+            $amount === $summary['remaining'] => PaymentType::FullPayment,
+            default => PaymentType::DownPayment,
+        };
+
+        return $this->create($booking, $type, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note, 'proof_image' => $path]);
     }
 
     public function verify(Payment $payment, User $admin): void

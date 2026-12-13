@@ -17,3 +17,18 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 document.querySelectorAll('[data-autosubmit]').forEach((field) => {
   field.addEventListener('change', () => field.form.submit());
 });
+
+// Kolom bukti hanya diminta untuk transfer bank
+document.querySelectorAll('select[data-method]').forEach((select) => {
+  const field = select.form.querySelector('[data-proof]');
+  const toggle = () => {
+    const needed = select.value === 'bank_transfer';
+    field.hidden = !needed;
+    const input = field.querySelector('input');
+    input.required = needed;
+    input.disabled = !needed;
+  };
+
+  select.addEventListener('change', toggle);
+  toggle();
+});

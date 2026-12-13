@@ -112,9 +112,36 @@ class PaymentTest extends TestCase
         $this->post($url, ['amount' => 2000000, 'method' => 'cash'])->assertSessionHasErrors('payment');
         $this->post($url, ['amount' => 500000, 'method' => 'cash'])->assertSessionHasNoErrors();
         $this->post($url, ['amount' => 600000, 'method' => 'cash'])->assertSessionHasErrors('payment');
-        $this->post($url, ['amount' => 550000, 'method' => 'bank_transfer'])->assertSessionHasNoErrors();
+        $this->post($url, ['amount' => 550000, 'method' => 'bank_transfer',
+            'proof' => UploadedFile::fake()->create('mutasi.jpg', 100, 'image/jpeg')])->assertSessionHasNoErrors();
         $this->assertSame(1050000, (int) Payment::where('payment_status', 'verified')->sum('amount'));
         $this->get('/admin/dashboard')->assertOk()->assertSee('Rp1.050.000');
+    }
+
+    public function test_catat_transfer_wajib_bukti_tunai_tidak(): void
+    {
+        $booking = $this->booking();
+        $this->actingAs($this->admin());
+        $url = "/admin/pemesanan/{$booking->id}/pembayaran";
+
+        $this->post($url, ['amount' => 100000, 'method' => 'bank_transfer'])->assertSessionHasErrors('proof');
+        $this->post($url, ['amount' => 100000, 'method' => 'bank_transfer',
+            'proof' => UploadedFile::fake()->create('x.php', 1, 'application/x-php')])->assertSessionHasErrors('proof');
+        // Pencatatan yang ditolak tidak meninggalkan berkas.
+        $this->post($url, ['amount' => 9000000, 'method' => 'bank_transfer',
+            'proof' => UploadedFile::fake()->create('mutasi.pdf', 10, 'application/pdf')])->assertSessionHasErrors('payment');
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertSame([], Storage::disk('local')->files('payment-proofs/'.$booking->id));
+
+        $this->post($url, ['amount' => 100000, 'method' => 'bank_transfer',
+            'proof' => UploadedFile::fake()->create('mutasi.pdf', 10, 'application/pdf')])->assertSessionHasNoErrors();
+        Storage::disk('local')->assertExists(Payment::firstOrFail()->proof_image);
+        $this->post($url, ['amount' => 100000, 'method' => 'cash'])->assertSessionHasNoErrors();
+        $this->assertNull(Payment::latest('id')->first()->proof_image);
+
+        // Pengembalian dana lewat transfer juga wajib bukti.
+        $this->post("/admin/pemesanan/{$booking->id}/batalkan", ['reason' => 'Batal']);
+        $this->post("/admin/pemesanan/{$booking->id}/refund", ['amount' => 100000, 'method' => 'bank_transfer'])->assertSessionHasErrors('proof');
     }
 
     public function test_bukti_ditolak_dengan_alasan_dan_batas_bayar_diperpanjang(): void

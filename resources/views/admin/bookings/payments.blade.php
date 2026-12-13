@@ -35,6 +35,7 @@
                 <a class="link" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>
               @endcan
             @endif
+            @if ($payment->verifier) <span class="muted">&middot; oleh {{ $payment->verifier->name }}</span> @endif
             @if ($payment->notes) <div class="muted">{{ $payment->notes }}</div> @endif
           </div>
           @can('payments.verify')
@@ -63,18 +64,20 @@
       $canRefund = ! $approved && ! $pending && $summary['net'] > 0;
     @endphp
     @if ($canRecord || $canRefund)
-      <form class="form record" method="POST" data-confirm="Simpan? Catatan uang tidak bisa dihapus."
+      <form class="form record" method="POST" enctype="multipart/form-data" data-confirm="Simpan? Catatan uang tidak bisa dihapus."
             action="{{ route($canRecord ? 'admin.bookings.payments.store' : 'admin.bookings.payments.refund', $booking) }}">
         @csrf
         <p class="full"><b>{{ $canRecord ? 'Catat uang yang sudah diterima' : 'Catat pengembalian dana' }}</b></p>
         <label>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $canRecord ? $summary['remaining'] : $summary['net'] }}" value="{{ old('amount') }}" required></label>
         <label>Metode
-          <select name="method">
+          <select name="method" data-method>
             @foreach (\App\Enums\PaymentMethod::cases() as $method)
               <option value="{{ $method->value }}" @selected(old('method', 'cash') === $method->value)>{{ $method->label() }}</option>
             @endforeach
           </select>
         </label>
+        <label class="full" data-proof>Bukti transfer (foto atau PDF, maks. 4 MB)
+          <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" data-shrink></label>
         <label class="full">Catatan (opsional)<input type="text" name="note" value="{{ old('note') }}" maxlength="500"></label>
         <div class="full"><button class="btn">Simpan</button></div>
       </form>
