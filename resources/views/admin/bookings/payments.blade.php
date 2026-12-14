@@ -64,7 +64,7 @@
   @can('payments.record')
     @php
       $canRecord = $approved && $summary['remaining'] > 0 && ! $booking->payments->contains('payment_status', \App\Enums\PaymentStatus::Pending);
-      $canRefund = ! $approved && ! $pending && $summary['net'] > 0;
+      $canRefund = ! $approved && ! $pending && $summary['net'] > 0 && auth()->user()->can('payments.verify');
     @endphp
     @if ($canRecord || $canRefund)
       <form class="form record" method="POST" enctype="multipart/form-data" data-confirm="Simpan? Catatan uang tidak bisa dihapus."

@@ -18,7 +18,7 @@
                   <td data-label="Mobil"><span>{{ $booking->car->name }}<br><small class="muted">{{ $booking->car->license_plate }}</small></span></td>
                   <td data-label="Jadwal"><span>{{ $booking->start_at->format('d/m H:i') }} - {{ $booking->end_at->format('d/m H:i') }}
                     @if ($title === 'Sedang disewa' && $booking->end_at->isPast())<br><b class="late">Terlambat kembali</b>@endif</span></td>
-                  <td class="actions"><a class="btn small" href="{{ route('admin.bookings.show', $booking) }}#operasional">Buka</a></td>
+                  <td class="actions"><a class="btn small" href="{{ route('admin.bookings.show', $booking) }}#{{ $title === 'Butuh sopir' ? 'sopir' : 'operasional' }}">Buka</a></td>
                 </tr>
               @empty
                 <tr><td colspan="5" class="empty">Tidak ada.</td></tr>

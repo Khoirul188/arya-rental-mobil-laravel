@@ -4,8 +4,10 @@ use App\Enums\Role;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Driver;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\Staff;
 use Illuminate\Support\Facades\Route;
 
 // Website publik (tahap 4)
@@ -38,21 +40,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
 
-        // Pemesanan (tahap 6)
-        Route::controller(Admin\BookingController::class)->prefix('pemesanan')->name('bookings.')->group(function () {
-            Route::middleware('permission:bookings.view')->group(function () {
-                Route::get('/', 'index')->name('index');
-                Route::get('/{booking}', 'show')->name('show');
-            });
-            Route::middleware('permission:bookings.approve')->group(function () {
-                // scopeBindings: dokumen harus milik pemesanan yang ada di URL.
-                Route::get('/{booking}/dokumen/{document}', 'document')->scopeBindings()->name('document');
-                Route::post('/{booking}/setujui', 'approve')->name('approve');
-                Route::post('/{booking}/tolak', 'reject')->name('reject');
-                Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
-            });
-        });
-
         // Pembayaran (tahap 7)
         Route::controller(Admin\PaymentController::class)->group(function () {
             Route::middleware('permission:payments.verify')->prefix('pembayaran')->name('payments.')->group(function () {
@@ -61,23 +48,16 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('/{payment}/verifikasi', 'verify')->name('verify');
                 Route::post('/{payment}/tolak', 'reject')->name('reject');
             });
-            Route::middleware('permission:payments.record')->group(function () {
-                Route::post('pemesanan/{booking}/pembayaran', 'store')->name('bookings.payments.store');
-                Route::post('pemesanan/{booking}/refund', 'refund')->name('bookings.payments.refund');
-            });
-            Route::get('pemesanan/{booking}/kuitansi', 'receipt')->middleware('permission:bookings.view')->name('bookings.receipt');
         });
 
-        // Serah terima dan pengembalian (tahap 8)
-        Route::controller(Admin\RentalController::class)->group(function () {
-            Route::get('serah-terima', 'index')->middleware('permission:bookings.view')->name('rentals.index');
-            Route::post('pemesanan/{booking}/serah-terima', 'handover')->middleware('permission:handovers.manage')->name('bookings.handover');
-            Route::get('pemesanan/{booking}/foto/{kind}', 'photo')->whereIn('kind', ['serah', 'kembali'])->middleware('permission:handovers.manage')->name('bookings.photo');
-            Route::middleware('permission:returns.manage')->group(function () {
-                Route::post('pemesanan/{booking}/kembali', 'return')->name('bookings.return');
-                Route::post('pemesanan/{booking}/selesai', 'complete')->name('bookings.complete');
-            });
+        // Pengguna dan sopir (tahap 9)
+        Route::middleware('permission:users.manage')->group(function () {
+            Route::resource('pengguna', Admin\UserController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['pengguna' => 'user'])
+                ->names('users');
         });
+        Route::post('pemesanan/{booking}/sopir', [Admin\AssignmentController::class, 'store'])->middleware('permission:drivers.manage')->name('bookings.driver');
 
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings.edit');
@@ -108,8 +88,59 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
     });
 
-    // /staff, /driver, /owner: masing-masing hanya untuk role-nya.
-    foreach ([Role::Staff, Role::Driver, Role::Owner] as $role) {
+    // Dipakai Admin dan Staf. Yang boleh dilakukan ditentukan permission masing-masing.
+    Route::middleware('role:admin|staff')->prefix('admin')->name('admin.')->group(function () {
+        // Pemesanan (tahap 6)
+        Route::controller(Admin\BookingController::class)->prefix('pemesanan')->name('bookings.')->group(function () {
+            Route::middleware('permission:bookings.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{booking}', 'show')->name('show');
+            });
+            Route::middleware('permission:bookings.approve')->group(function () {
+                // scopeBindings: dokumen harus milik pemesanan yang ada di URL.
+                Route::get('/{booking}/dokumen/{document}', 'document')->scopeBindings()->name('document');
+                Route::post('/{booking}/setujui', 'approve')->name('approve');
+                Route::post('/{booking}/tolak', 'reject')->name('reject');
+                Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
+            });
+        });
+
+        // Staf yang diberi izin boleh mencatat pembayaran; pengembalian dana hanya pemeriksa.
+        Route::controller(Admin\PaymentController::class)->group(function () {
+            Route::post('pemesanan/{booking}/pembayaran', 'store')->middleware('permission:payments.record')->name('bookings.payments.store');
+            Route::post('pemesanan/{booking}/refund', 'refund')->middleware('permission:payments.verify')->name('bookings.payments.refund');
+            Route::get('pemesanan/{booking}/kuitansi', 'receipt')->middleware('permission:bookings.view')->name('bookings.receipt');
+        });
+
+        // Serah terima dan pengembalian (tahap 8)
+        Route::controller(Admin\RentalController::class)->group(function () {
+            Route::get('serah-terima', 'index')->middleware('permission:bookings.view')->name('rentals.index');
+            Route::post('pemesanan/{booking}/serah-terima', 'handover')->middleware('permission:handovers.manage')->name('bookings.handover');
+            Route::get('pemesanan/{booking}/foto/{kind}', 'photo')->whereIn('kind', ['serah', 'kembali'])->middleware('permission:handovers.manage')->name('bookings.photo');
+            Route::middleware('permission:returns.manage')->group(function () {
+                Route::post('pemesanan/{booking}/kembali', 'return')->name('bookings.return');
+                Route::post('pemesanan/{booking}/selesai', 'complete')->name('bookings.complete');
+            });
+        });
+
+        Route::get('jadwal', [Admin\ScheduleController::class, 'index'])->middleware('permission:bookings.view')->name('schedule');
+    });
+
+    Route::middleware('role:staff')->prefix('staff')->name('staff.')->group(function () {
+        Route::get('/dashboard', Staff\DashboardController::class)->name('dashboard');
+    });
+
+    Route::middleware('role:driver')->prefix('driver')->name('driver.')->controller(Driver\TaskController::class)->group(function () {
+        Route::get('/dashboard', 'index')->name('dashboard');
+        Route::get('/riwayat', 'history')->name('history');
+        Route::post('/tugas/{assignment}/terima', 'accept')->name('tasks.accept');
+        Route::post('/tugas/{assignment}/tolak', 'reject')->name('tasks.reject');
+        Route::post('/tugas/{assignment}/mulai', 'start')->name('tasks.start');
+        Route::post('/tugas/{assignment}/selesai', 'finish')->name('tasks.finish');
+    });
+
+    // Dashboard Pemilik dibuat di tahap 10.
+    foreach ([Role::Owner] as $role) {
         Route::middleware('role:'.$role->value)
             ->prefix($role->value)
             ->name($role->value.'.')

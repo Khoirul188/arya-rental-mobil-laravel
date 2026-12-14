@@ -20,8 +20,8 @@
       </div>
 
       <nav class="nav" aria-label="Menu dashboard">
-        @role('admin')
-        <a @class(['nav-link', 'active' => request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+        @hasanyrole('admin|staff')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.dashboard', 'staff.dashboard')]) href="{{ route('dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
         @can('bookings.view')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.bookings.*')]) href="{{ route('admin.bookings.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Pemesanan
           @if ($waiting = \App\Models\Booking::where('booking_status', \App\Enums\BookingStatus::Pending)->count())
@@ -41,6 +41,9 @@
           @endif
         </a>
         @endcan
+        @can('bookings.view')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.schedule')]) href="{{ route('admin.schedule') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 9v12"/></svg> Jadwal</a>
+        @endcan
         @can('payments.verify')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.payments.*')]) href="{{ route('admin.payments.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran
           @if ($unchecked = \App\Models\Payment::where('payment_status', \App\Enums\PaymentStatus::Pending)->count())
@@ -48,15 +51,22 @@
           @endif
         </a>
         @endcan
+        @can('users.manage')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.users.*')]) href="{{ route('admin.users.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Pengguna</a>
+        @endcan
         @can('settings.manage')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.settings.*')]) href="{{ route('admin.settings.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg> Pengaturan</a>
         @endcan
+        @role('admin')
         <p class="nav-title">Segera hadir</p>
-        <span class="nav-link soon" title="Dibuat di tahap 9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Sopir &amp; Staf <small>T9</small></span>
         <span class="nav-link soon" title="Dibuat di tahap 10"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> Laporan <small>T10</small></span>
+        @endrole
+        @elserole('driver')
+        <a @class(['nav-link', 'active' => request()->routeIs('driver.dashboard')]) href="{{ route('driver.dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2v-4l-2-1-3-5H7l-3 5-2 1v4h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg> Tugas Saya</a>
+        <a @class(['nav-link', 'active' => request()->routeIs('driver.history')]) href="{{ route('driver.history') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Riwayat</a>
         @else
         <a class="nav-link active" href="{{ route('dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
-        @endrole
+        @endhasanyrole
 
         <div class="side-foot">
           <a class="nav-link" href="{{ route('home') }}" target="_blank" rel="noopener">Lihat website &#8599;</a>

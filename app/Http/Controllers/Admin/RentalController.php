@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AssignmentStatus;
 use App\Enums\BookingStatus;
+use App\Enums\RentalType;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Services\DriverService;
 use App\Services\RentalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +27,9 @@ class RentalController extends Controller
 
         return view('admin.rentals.index', [
             'groups' => [
+                'Butuh sopir' => $base()->where('rental_type', RentalType::WithDriver)->whereDoesntHave('rentalReturn')
+                    ->whereDoesntHave('driverAssignments', fn ($q) => $q->whereIn('task_status', [...DriverService::ACTIVE, AssignmentStatus::Completed]))
+                    ->orderBy('start_at')->get(),
                 'Sedang disewa' => $base()->whereHas('handover')->whereDoesntHave('rentalReturn')->orderBy('end_at')->get(),
                 'Akan diambil' => $base()->whereDoesntHave('handover')->orderBy('start_at')->get(),
                 'Sudah kembali, belum diselesaikan' => $base()->whereHas('rentalReturn')->orderBy('end_at')->get(),

@@ -252,6 +252,7 @@ class PaymentService
                 }
 
                 $booking->update(['booking_status' => BookingStatus::Expired]);
+                DriverService::release($booking, false);
                 $booking->statusHistories()->create([
                     'old_status' => BookingStatus::Approved->value,
                     'new_status' => BookingStatus::Expired->value,

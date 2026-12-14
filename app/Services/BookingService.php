@@ -158,6 +158,8 @@ class BookingService
             if ($booking->handover()->exists()) {
                 $this->refuse('Mobil sudah diserahkan, jadi pemesanan tidak bisa dibatalkan. Catat pengembaliannya.');
             }
+
+            DriverService::release($booking, false);
         });
     }
 

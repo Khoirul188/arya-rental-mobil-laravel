@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\CarStatus;
+use App\Enums\RentalType;
 use App\Models\Booking;
 use App\Models\Car;
 use App\Models\Setting;
@@ -68,6 +69,12 @@ class RentalService
     {
         if ($booking->booking_status !== BookingStatus::Approved) {
             return 'Hanya pemesanan yang disetujui yang bisa diserahterimakan.';
+        }
+
+        // PRD 9.2: layanan dengan sopir butuh penugasan sebelum perjalanan.
+        if ($booking->rental_type === RentalType::WithDriver
+            && ! $booking->driverAssignments()->whereIn('task_status', DriverService::ACTIVE)->exists()) {
+            return 'Tugaskan sopir dulu di bagian Sopir.';
         }
 
         $summary = PaymentService::summary($booking);
@@ -172,6 +179,8 @@ class RentalService
                 'return_photo' => $path,
             ]);
             $this->inspect($booking, $staff, 'return', $date, $data['condition'], $data['condition_notes'] ?? null, $path);
+
+            DriverService::release($booking, true);
 
             // Mobil yang perlu perbaikan tidak ditawarkan sampai Admin mengaktifkannya lagi (PRD 9.4).
             if ($data['condition'] === 'needs_repair') {

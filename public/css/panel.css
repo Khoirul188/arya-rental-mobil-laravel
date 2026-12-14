@@ -196,3 +196,28 @@ dl.money{grid-template-columns:120px minmax(0,1fr)}
 label.tick{display:flex;gap:8px;align-items:center}
 .late{color:#c62828}
 p.record,form.record:not(.form){margin-bottom:0}
+
+/* Sopir dan staf */
+.tasks{max-width:620px}
+.task-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.task-actions .btn{min-height:44px}
+.task-actions .reject{display:flex;gap:8px;flex:1 1 100%}
+.task-actions .reject input{flex:1}
+.agenda{display:flex;justify-content:space-between;align-items:center;gap:12px}
+[data-for][hidden]{display:none}
+.page.wide{max-width:none}
+.grid-wrap{overflow-x:auto}
+table.grid{display:table;width:100%;min-width:940px;table-layout:fixed}
+table.grid td{width:auto}
+table.grid th,table.grid td{display:table-cell;padding:6px 3px;border:1px solid var(--line);text-align:center;vertical-align:top;font-size:.72rem}
+table.grid th:first-child{width:150px;text-align:left;padding-left:8px}
+table.grid th.today{background:var(--peach);color:var(--black)}
+table.grid tr{display:table-row;border:0;padding:0;margin:0}
+table.grid td::before{content:none}
+table.grid tbody{display:table-row-group}
+table.grid thead{display:table-header-group}
+.slot{display:block;background:var(--orange);color:#fff;border-radius:3px;text-decoration:none;margin-bottom:2px;overflow:hidden;white-space:nowrap}
+.slot.done{background:#8d8985}
+.schedule-nav{display:flex;gap:8px;align-items:center}
+.schedule-nav input{width:auto}
+table.grid th{white-space:normal}

@@ -195,13 +195,19 @@ class RentalTest extends TestCase
         $this->get('/admin/serah-terima')->assertSee('Terlambat kembali');
     }
 
-    public function test_hanya_admin_yang_bisa_mencatat(): void
+    public function test_hanya_admin_dan_staf_yang_bisa_mencatat_serah_terima(): void
     {
         $booking = $this->booking();
         auth()->logout();
         $this->handover($booking)->assertRedirect('/login');
-        $staff = User::where('email', 'staff@aryarental.test')->firstOrFail();
-        $this->actingAs($staff);
-        $this->handover($booking)->assertForbidden();
+        foreach (['driver', 'owner'] as $role) {
+            $this->actingAs(User::where('email', "{$role}@aryarental.test")->firstOrFail());
+            $this->handover($booking)->assertForbidden();
+        }
+
+        // Sejak tahap 9, Staf punya akses serah terima.
+        $this->travelTo(Carbon::parse('2027-01-12 09:00'));
+        $this->actingAs(User::where('email', 'staff@aryarental.test')->firstOrFail());
+        $this->handover($booking)->assertSessionHasNoErrors();
     }
 }

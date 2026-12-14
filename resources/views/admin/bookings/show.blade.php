@@ -79,6 +79,10 @@
       @endif
     @endcan
 
+    @if ($booking->rental_type === \App\Enums\RentalType::WithDriver && ($approved || $booking->driverAssignments->isNotEmpty()))
+      @include('admin.bookings.driver')
+    @endif
+
     @if ($approved || $booking->handover)
       @include('admin.bookings.rental')
     @endif
@@ -110,7 +114,7 @@
             @if ($booking->rental_type === \App\Enums\RentalType::SelfDrive)
               <p class="muted">Lepas kunci: periksa foto KTP dan SIM di atas sebelum menyetujui.</p>
             @else
-              <p class="muted">Dengan sopir: pastikan ada sopir untuk jadwal ini. Penugasan di sistem dibuat di tahap 9.</p>
+              <p class="muted">Dengan sopir: setelah disetujui, tugaskan sopirnya di bagian Sopir.</p>
             @endif
             <form method="POST" action="{{ route('admin.bookings.approve', $booking) }}" data-confirm="Setujui pemesanan {{ $booking->booking_code }}?{{ $booking->rental_type === \App\Enums\RentalType::SelfDrive ? ' Pastikan KTP dan SIM sudah diperiksa.' : '' }}">
               @csrf

@@ -32,3 +32,13 @@ document.querySelectorAll('select[data-method]').forEach((select) => {
   select.addEventListener('change', toggle);
   toggle();
 });
+
+// Form akun: tampilkan isian sesuai role
+document.querySelectorAll('select[data-role]').forEach((select) => {
+  const toggle = () => select.form.querySelectorAll('[data-for]').forEach((field) => {
+    field.hidden = field.dataset.for !== select.value;
+  });
+
+  select.addEventListener('change', toggle);
+  toggle();
+});
