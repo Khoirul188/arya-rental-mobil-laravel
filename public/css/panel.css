@@ -221,3 +221,45 @@ table.grid thead{display:table-header-group}
 .schedule-nav{display:flex;gap:8px;align-items:center}
 .schedule-nav input{width:auto}
 table.grid th{white-space:normal}
+
+/* Pengeluaran dan laporan (tahap 10) */
+.period,.period form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.period{margin-bottom:4px}
+.period form input{width:auto}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.figure{display:flex;flex-direction:column;gap:6px;padding:18px}
+.figure>b{font:400 1.25rem/1.3 'Michroma',sans-serif;color:var(--black);overflow-wrap:anywhere}
+.figure>b.late{color:#b42318}
+.figure small{color:var(--muted);font-size:.74rem}
+.keys{display:flex;gap:16px;list-style:none;margin:0;padding:0;font-size:.78rem}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.month{text-align:center;font-size:.7rem;color:var(--muted)}
+.bars{height:170px;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.bars i{width:min(22px,45%);border-radius:4px 4px 0 0}
+i.in{background:#ff4e01}
+i.out{background:#2a78d6}
+.numbers{margin-top:14px}
+.numbers summary{cursor:pointer;color:var(--orange);font-size:.82rem}
+.hbar{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:5px 0}
+.hbar div i{display:block;height:12px;min-width:2px;border-radius:0 4px 4px 0;background:#2a78d6}
+.hbar b{font-weight:500;color:var(--black)}
+@media (max-width:760px){.hbar{grid-template-columns:1fr auto;gap:4px 10px}.hbar div{grid-column:1/-1;order:3}.month span{font-size:.62rem}}
+
+/* Cetak laporan (Ctrl+P): hanya isinya */
+@media print{
+  .side,.period,.pager,.numbers,.page-head .btn{display:none}
+  .shell{display:block}
+  .panel{box-shadow:none;break-inside:auto}
+  .figure,tr,.month,.hbar{break-inside:avoid}
+  .page{max-width:none;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* Lebar kertas dianggap layar HP, jadi tabel dikembalikan ke bentuk tabel. */
+  table{display:table;font-size:.72rem}
+  thead{display:table-header-group}
+  tbody{display:table-row-group}
+  tr{display:table-row;border:0;padding:0;margin:0}
+  th,td{display:table-cell;width:auto;padding:4px 6px;border-bottom:1px solid #ddd}
+  td::before{content:none}
+  .figures{grid-template-columns:repeat(2,1fr)}
+}

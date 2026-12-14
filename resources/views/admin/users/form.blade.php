@@ -23,6 +23,7 @@
       <label class="tick"><input type="checkbox" name="is_active" value="1" @checked(old('_token') ? old('is_active') : $user->is_active)> Akun aktif</label>
 
       <label class="full tick" data-for="staff"><input type="checkbox" name="can_record" value="1" @checked(old('_token') ? old('can_record') : ($user->exists && $user->hasDirectPermission('payments.record')))> Boleh mencatat pembayaran</label>
+      <label class="full tick" data-for="staff"><input type="checkbox" name="can_expense" value="1" @checked(old('_token') ? old('can_expense') : ($user->exists && $user->hasDirectPermission('expenses.record')))> Boleh mencatat pengeluaran</label>
 
       <label data-for="driver">Nomor SIM<input name="license_number" value="{{ old('license_number', $profile?->license_number) }}" maxlength="30"></label>
       <label data-for="driver">SIM berlaku sampai<input type="date" name="license_expires_at" value="{{ old('license_expires_at', $profile?->license_expires_at?->format('Y-m-d')) }}"></label>

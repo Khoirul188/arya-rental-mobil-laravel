@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\ExpenseCategory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Expense extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'car_id',
         'category',
@@ -21,12 +25,13 @@ class Expense extends Model
     {
         return [
             'expense_date' => 'date',
+            'category' => ExpenseCategory::class,
         ];
     }
 
     public function car(): BelongsTo
     {
-        return $this->belongsTo(Car::class);
+        return $this->belongsTo(Car::class)->withTrashed();
     }
 
     public function creator(): BelongsTo

@@ -1,12 +1,13 @@
 <?php
 
-use App\Enums\Role;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Driver;
+use App\Http\Controllers\Owner;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Staff;
 use Illuminate\Support\Facades\Route;
 
@@ -124,6 +125,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
 
         Route::get('jadwal', [Admin\ScheduleController::class, 'index'])->middleware('permission:bookings.view')->name('schedule');
+
+        // Pengeluaran (tahap 10)
+        Route::controller(Admin\ExpenseController::class)->middleware('permission:expenses.record|expenses.manage')->prefix('pengeluaran')->name('expenses.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{expense}/nota', 'proof')->name('proof');
+            Route::delete('/{expense}', 'destroy')->middleware('permission:expenses.manage')->name('destroy');
+        });
     });
 
     Route::middleware('role:staff')->prefix('staff')->name('staff.')->group(function () {
@@ -139,13 +148,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/tugas/{assignment}/selesai', 'finish')->name('tasks.finish');
     });
 
-    // Dashboard Pemilik dibuat di tahap 10.
-    foreach ([Role::Owner] as $role) {
-        Route::middleware('role:'.$role->value)
-            ->prefix($role->value)
-            ->name($role->value.'.')
-            ->group(function () use ($role) {
-                Route::view('/dashboard', 'dashboard', ['role' => $role])->name('dashboard');
-            });
-    }
+    Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {
+        Route::get('/dashboard', Owner\DashboardController::class)->name('dashboard');
+    });
+
+    // Laporan dipakai Pemilik dan Admin (tahap 10).
+    Route::get('/laporan', ReportController::class)->middleware(['role:owner|admin', 'permission:reports.view'])->name('reports');
 });

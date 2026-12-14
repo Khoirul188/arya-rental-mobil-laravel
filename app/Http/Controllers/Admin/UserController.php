@@ -61,6 +61,7 @@ class UserController extends Controller
             'license_expires_at' => ['exclude_unless:role,driver', 'required', 'date'],
             'driver_status' => ['exclude_unless:role,driver', 'required', 'in:active,inactive'],
             'can_record' => ['nullable', 'boolean'],
+            'can_expense' => ['nullable', 'boolean'],
         ], [
             'required' => ':attribute wajib diisi.',
             'required_if' => 'Nomor WhatsApp sopir wajib diisi.',
@@ -102,8 +103,11 @@ class UserController extends Controller
 
             $user->save();
             $user->syncRoles($data['role']);
-            // Izin mencatat pembayaran diberikan per orang, hanya untuk Staf.
-            $user->syncPermissions($data['role'] === Role::Staff->value && ! empty($data['can_record']) ? ['payments.record'] : []);
+            // Izin mencatat pembayaran dan pengeluaran diberikan per orang, hanya untuk Staf.
+            $user->syncPermissions($data['role'] === Role::Staff->value ? array_keys(array_filter([
+                'payments.record' => ! empty($data['can_record']),
+                'expenses.record' => ! empty($data['can_expense']),
+            ])) : []);
 
             if ($data['role'] === Role::Driver->value) {
                 $user->driverProfile()->updateOrCreate([], [
