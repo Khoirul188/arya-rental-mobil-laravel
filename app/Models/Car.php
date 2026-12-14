@@ -72,10 +72,12 @@ class Car extends Model
             ->whereDoesntHave('bookings', fn (Builder $booking) => $booking
                 ->where('booking_status', BookingStatus::Approved)
                 ->when($exceptBookingId, fn ($q) => $q->whereKeyNot($exceptBookingId))
+                // Mobil yang sudah dikembalikan tidak lagi menahan jadwal.
+                ->whereDoesntHave('rentalReturn')
                 ->where(fn ($q) => $q
                     ->where(fn ($overlap) => $overlap->where('start_at', '<', $end)->where('end_at', '>', $start))
-                    // Sudah diserahterimakan tetapi belum kembali: tetap terpakai.
-                    ->orWhere(fn ($out) => $out->whereHas('handover')->whereDoesntHave('rentalReturn'))))
+                    // Lewat jadwal selesai tetapi belum kembali: tetap terpakai (PRD 9.1).
+                    ->orWhere(fn ($late) => $late->where('end_at', '<', now())->whereHas('handover'))))
             ->whereDoesntHave('maintenances', fn (Builder $maintenance) => $maintenance
                 ->whereNotIn('status', ['completed', 'cancelled'])
                 ->where('start_at', '<', $end)

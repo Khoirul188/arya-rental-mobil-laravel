@@ -37,7 +37,14 @@
             <td>{{ $payment->payment_type === \App\Enums\PaymentType::Refund ? '-' : '' }}{{ $rupiah($payment->amount) }}</td>
           </tr>
         @endforeach
-        <tr><td>Total sewa</td><td>{{ $rupiah($summary['total']) }}</td></tr>
+        <tr><td>Total sewa</td><td>{{ $rupiah($summary['rent']) }}</td></tr>
+        @if ($summary['fees'] > 0)
+          @foreach (['late_fee' => 'Denda terlambat', 'damage_fee' => 'Biaya kerusakan', 'additional_fee' => 'Biaya lain'] as $field => $label)
+            @if ($booking->rentalReturn->$field > 0)
+              <tr><td>{{ $label }}</td><td>{{ $rupiah($booking->rentalReturn->$field) }}</td></tr>
+            @endif
+          @endforeach
+        @endif
         <tr><td><b>Total diterima</b></td><td><b>{{ $rupiah($summary['net']) }}</b></td></tr>
         @if ($booking->booking_status === \App\Enums\BookingStatus::Approved)
           <tr><td>Sisa tagihan</td><td>{{ $summary['remaining'] > 0 ? $rupiah($summary['remaining']) : 'Lunas' }}</td></tr>

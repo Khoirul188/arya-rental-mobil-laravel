@@ -60,6 +60,9 @@ class MasterDataSeeder extends Seeder
             'payment_due_hours' => '24',
             'dp_percent' => '30',
             'bank_accounts' => '',
+            'handover_requirement' => 'full',
+            'late_tolerance_minutes' => '60',
+            'late_fee_percent' => '10',
         ] as $key => $value) {
             // firstOrCreate: tidak menimpa pengaturan yang sudah diubah Admin.
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);

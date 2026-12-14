@@ -46,7 +46,7 @@ class BookingController extends Controller
         app(PaymentService::class)->expireOverdue();
         $booking->refresh();
 
-        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer', 'documents', 'payments.verifier']);
+        $booking->load(['customer', 'car' => fn ($q) => $q->withTrashed(), 'statusHistories.changer', 'documents', 'payments.verifier', 'handover.staff', 'rentalReturn.staff']);
 
         // Pemesanan lain untuk mobil yang sama pada jadwal yang bertabrakan.
         $overlaps = Booking::with('customer')

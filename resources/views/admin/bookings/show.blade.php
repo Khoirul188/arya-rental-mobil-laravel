@@ -79,6 +79,10 @@
       @endif
     @endcan
 
+    @if ($approved || $booking->handover)
+      @include('admin.bookings.rental')
+    @endif
+
     @if ($approved || $booking->payments->isNotEmpty())
       @include('admin.bookings.payments')
     @endif
@@ -99,7 +103,7 @@
     @endif
 
     @can('bookings.approve')
-      @if ($pending || $approved)
+      @if ($pending || ($approved && ! $booking->handover))
         <section class="panel">
           <div class="panel-head"><h2>Keputusan</h2></div>
           @if ($pending)

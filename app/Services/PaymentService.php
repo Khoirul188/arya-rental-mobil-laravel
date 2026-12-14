@@ -46,25 +46,29 @@ class PaymentService
 
     /**
      * Sisa tagihan = total - pembayaran terverifikasi + pengembalian dana (PRD 9.3).
-     * Biaya tambahan dari pengembalian mobil menyusul di tahap 8.
+     * Total sudah termasuk denda dan biaya tambahan dari pengembalian mobil.
      *
-     * @return array{total:int, paid:int, refunded:int, net:int, remaining:int, dp:int}
+     * @return array{rent:int, fees:int, total:int, paid:int, refunded:int, net:int, remaining:int, dp:int}
      */
     public static function summary(Booking $booking): array
     {
         $verified = $booking->payments()->where('payment_status', PaymentStatus::Verified)->get();
         $refunded = (int) $verified->where('payment_type', PaymentType::Refund)->sum('amount');
         $paid = (int) $verified->sum('amount') - $refunded;
-        $total = (int) $booking->total_price;
+        $rent = (int) $booking->total_price;
+        $fees = (int) $booking->rentalReturn()->value('total_additional_fee');
+        $total = $rent + $fees;
 
         return [
+            'rent' => $rent,
+            'fees' => $fees,
             'total' => $total,
             'paid' => $paid,
             'refunded' => $refunded,
             'net' => $paid - $refunded,
             'remaining' => max(0, $total - $paid + $refunded),
             // Dibulatkan ke atas per seribu rupiah.
-            'dp' => min($total, (int) ceil($total * self::dpPercent() / 100 / 1000) * 1000),
+            'dp' => min($rent, (int) ceil($rent * self::dpPercent() / 100 / 1000) * 1000),
         ];
     }
 

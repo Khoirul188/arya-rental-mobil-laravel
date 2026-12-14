@@ -68,6 +68,17 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('pemesanan/{booking}/kuitansi', 'receipt')->middleware('permission:bookings.view')->name('bookings.receipt');
         });
 
+        // Serah terima dan pengembalian (tahap 8)
+        Route::controller(Admin\RentalController::class)->group(function () {
+            Route::get('serah-terima', 'index')->middleware('permission:bookings.view')->name('rentals.index');
+            Route::post('pemesanan/{booking}/serah-terima', 'handover')->middleware('permission:handovers.manage')->name('bookings.handover');
+            Route::get('pemesanan/{booking}/foto/{kind}', 'photo')->whereIn('kind', ['serah', 'kembali'])->middleware('permission:handovers.manage')->name('bookings.photo');
+            Route::middleware('permission:returns.manage')->group(function () {
+                Route::post('pemesanan/{booking}/kembali', 'return')->name('bookings.return');
+                Route::post('pemesanan/{booking}/selesai', 'complete')->name('bookings.complete');
+            });
+        });
+
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings.edit');
             Route::put('pengaturan', [Admin\SettingController::class, 'update'])->name('settings.update');

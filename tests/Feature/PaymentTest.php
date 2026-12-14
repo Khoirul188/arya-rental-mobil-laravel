@@ -217,7 +217,8 @@ class PaymentTest extends TestCase
     {
         $this->actingAs($this->admin());
         $this->get('/admin/pengaturan')->assertOk();
-        $this->put('/admin/pengaturan', ['whatsapp' => '0812-1111-2222', 'bank_accounts' => 'BRI 9', 'dp_percent' => 50, 'payment_due_hours' => 6])
+        $this->put('/admin/pengaturan', ['whatsapp' => '0812-1111-2222', 'bank_accounts' => 'BRI 9', 'dp_percent' => 50, 'payment_due_hours' => 6,
+            'handover_requirement' => 'dp', 'late_tolerance_minutes' => 30, 'late_fee_percent' => 20])
             ->assertSessionHasNoErrors();
         $this->assertSame('6281211112222', Setting::where('key', 'whatsapp')->value('value'));
         $this->assertSame('50', Setting::where('key', 'dp_percent')->value('value'));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\PaymentService;
+use App\Services\RentalService;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,9 @@ class SettingController extends Controller
             'banks' => PaymentService::bankAccounts(),
             'dpPercent' => PaymentService::dpPercent(),
             'dueHours' => PaymentService::dueHours(),
+            'tolerance' => RentalService::toleranceMinutes(),
+            'latePercent' => RentalService::latePercent(),
+            'requirement' => RentalService::handoverRequirement(),
         ]);
     }
 
@@ -29,6 +33,9 @@ class SettingController extends Controller
             'bank_accounts' => ['required', 'string', 'max:500'],
             'dp_percent' => ['required', 'integer', 'between:1,100'],
             'payment_due_hours' => ['required', 'integer', 'between:1,168'],
+            'handover_requirement' => ['required', 'in:full,dp'],
+            'late_tolerance_minutes' => ['required', 'integer', 'between:0,1440'],
+            'late_fee_percent' => ['required', 'integer', 'between:0,100'],
         ], [
             'bank_accounts.required' => 'Isi rekening tujuan transfer.',
             'dp_percent.between' => 'DP antara 1 sampai 100 persen.',

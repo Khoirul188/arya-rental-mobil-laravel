@@ -34,6 +34,13 @@
         <a @class(['nav-link', 'active' => request()->routeIs('admin.categories.*')]) href="{{ route('admin.categories.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg> Kategori</a>
         <a @class(['nav-link', 'active' => request()->routeIs('admin.prices.*')]) href="{{ route('admin.prices.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg> Harga Sewa</a>
         @endcan
+        @can('bookings.view')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.rentals.*')]) href="{{ route('admin.rentals.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg> Serah Terima
+          @if ($overdue = \App\Models\Booking::where('booking_status', \App\Enums\BookingStatus::Approved)->where('end_at', '<', now())->whereHas('handover')->whereDoesntHave('rentalReturn')->count())
+            <small class="badge" title="Terlambat kembali">{{ $overdue }}</small>
+          @endif
+        </a>
+        @endcan
         @can('payments.verify')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.payments.*')]) href="{{ route('admin.payments.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran
           @if ($unchecked = \App\Models\Payment::where('payment_status', \App\Enums\PaymentStatus::Pending)->count())

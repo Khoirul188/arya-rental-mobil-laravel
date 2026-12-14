@@ -13,7 +13,10 @@
         <div class="confirm-box">
           <span class="status-badge {{ $booking->booking_status->value === 'approved' ? 'ok' : ($booking->booking_status->value === 'pending' ? '' : 'bad') }}">Status: {{ $booking->booking_status->label() }}</span>
           <div class="summary-list">
-            <div><span>Total sewa</span><b>{{ $rupiah($summary['total']) }}</b></div>
+            <div><span>Total sewa</span><b>{{ $rupiah($summary['rent']) }}</b></div>
+            @if ($summary['fees'] > 0)
+              <div><span>Denda &amp; biaya tambahan</span><b>{{ $rupiah($summary['fees']) }}</b></div>
+            @endif
             <div><span>Sudah diterima</span><b>{{ $rupiah($summary['net']) }}</b></div>
             @if ($booking->booking_status->value === 'approved')
               <div><span>Sisa tagihan</span><b>{{ $summary['remaining'] > 0 ? $rupiah($summary['remaining']) : 'Lunas' }}</b></div>

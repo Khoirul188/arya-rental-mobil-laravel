@@ -7,7 +7,10 @@
   </div>
 
   <dl class="money">
-    <dt>Total sewa</dt><dd>{{ $rupiah($summary['total']) }}</dd>
+    <dt>Total sewa</dt><dd>{{ $rupiah($summary['rent']) }}</dd>
+    @if ($summary['fees'] > 0)
+      <dt>Biaya tambahan</dt><dd>{{ $rupiah($summary['fees']) }}</dd>
+    @endif
     <dt>Diterima</dt><dd>{{ $rupiah($summary['paid']) }}</dd>
     @if ($summary['refunded'] > 0)
       <dt>Dikembalikan</dt><dd>{{ $rupiah($summary['refunded']) }}</dd>

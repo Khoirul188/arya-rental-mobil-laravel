@@ -154,7 +154,11 @@ class BookingService
 
     public function cancel(Booking $booking, User $admin, string $reason): void
     {
-        $this->transition($booking, [BookingStatus::Pending, BookingStatus::Approved], BookingStatus::Cancelled, $admin, $reason);
+        $this->transition($booking, [BookingStatus::Pending, BookingStatus::Approved], BookingStatus::Cancelled, $admin, $reason, function (Booking $booking) {
+            if ($booking->handover()->exists()) {
+                $this->refuse('Mobil sudah diserahkan, jadi pemesanan tidak bisa dibatalkan. Catat pengembaliannya.');
+            }
+        });
     }
 
     private function transition(Booking $booking, array $from, BookingStatus $to, User $admin, ?string $note, ?callable $check = null): void
