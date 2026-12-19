@@ -44,7 +44,7 @@ class PublicPagesTest extends TestCase
     public function test_jadwal_di_masa_lalu_ditolak(): void
     {
         $this->get('/armada?mulai=2020-01-01T09:00&selesai=2020-01-02T09:00')
-            ->assertSee('Jadwal mulai tidak boleh di masa lalu.');
+            ->assertSee('Jadwal mulai paling cepat 2 jam dari sekarang.');
     }
 
     public function test_jadwal_selesai_harus_setelah_mulai(): void

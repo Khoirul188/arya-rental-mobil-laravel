@@ -30,7 +30,7 @@
           <p class="detail-desc">{{ $car->description }}</p>
           <x-site.car-spec :car="$car" />
           <p class="price"><b>Rp{{ number_format($car->price_per_day, 0, ',', '.') }}</b> /PER HARI</p>
-          <div class="est-box" id="estimate" data-price="{{ $car->price_per_day }}" data-driver-fee="{{ $driverFee }}">
+          <div class="est-box" id="estimate" data-price="{{ $car->price_per_day }}" data-driver-fee="{{ $driverFee }}" data-min-self="{{ \App\Support\RentalPolicy::minHours(\App\Enums\RentalType::SelfDrive) }}" data-min-driver="{{ \App\Support\RentalPolicy::minHours(\App\Enums\RentalType::WithDriver) }}">
             <span>Isi jadwal untuk melihat estimasi</span>
             <strong>Rp{{ number_format($car->price_per_day, 0, ',', '.') }} / hari</strong>
           </div>
@@ -66,7 +66,7 @@
             </div>
             <div class="form-group">
               <label for="ord-start">Jadwal Mulai</label>
-              <input id="ord-start" name="start_at" type="datetime-local" value="{{ old('start_at', request('mulai')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+              <input id="ord-start" name="start_at" type="datetime-local" value="{{ old('start_at', request('mulai')) }}" min="{{ now()->addMinutes(\App\Support\RentalPolicy::leadMinutes())->format('Y-m-d\TH:i') }}" required>
             </div>
             <div class="form-group">
               <label for="ord-end">Jadwal Selesai</label>
@@ -80,12 +80,12 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="ord-pickup">Lokasi Ambil</label>
-              <input id="ord-pickup" name="pickup_location" type="text" value="{{ old('pickup_location') }}" maxlength="255" placeholder="Garasi / alamat penjemputan" required>
+              <label for="ord-pickup" data-lbl="Lokasi Ambil|Lokasi Penjemputan">Lokasi Ambil</label>
+              <input id="ord-pickup" name="pickup_location" type="text" value="{{ old('pickup_location') }}" maxlength="255" placeholder="Garasi / alamat penjemputan" data-ph="Garasi / alamat pengambilan|Alamat penjemputan" required>
             </div>
             <div class="form-group">
-              <label for="ord-return">Lokasi Kembali</label>
-              <input id="ord-return" name="return_location" type="text" value="{{ old('return_location') }}" maxlength="255" placeholder="Garasi / alamat pengembalian" required>
+              <label for="ord-return" data-lbl="Lokasi Kembali|Lokasi Tujuan">Lokasi Kembali</label>
+              <input id="ord-return" name="return_location" type="text" value="{{ old('return_location') }}" maxlength="255" placeholder="Garasi / alamat pengembalian" data-ph="Garasi / alamat pengembalian|Alamat atau kota tujuan" required>
             </div>
             @php $selfDrive = old('rental_type', request('layanan')) !== 'with_driver'; @endphp
             <div class="doc-fields full" id="ord-docs" @if (! $selfDrive) hidden @endif>

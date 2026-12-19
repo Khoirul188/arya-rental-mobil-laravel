@@ -23,6 +23,7 @@ class SettingController extends Controller
             'tolerance' => RentalService::toleranceMinutes(),
             'latePercent' => RentalService::latePercent(),
             'requirement' => RentalService::handoverRequirement(),
+            'policy' => collect(\App\Support\RentalPolicy::DEFAULTS)->map(fn ($v, $k) => \App\Support\RentalPolicy::get($k))->all(),
         ]);
     }
 
@@ -36,6 +37,12 @@ class SettingController extends Controller
             'handover_requirement' => ['required', 'in:full,dp'],
             'late_tolerance_minutes' => ['required', 'integer', 'between:0,1440'],
             'late_fee_percent' => ['required', 'integer', 'between:0,100'],
+            'min_lead_minutes' => ['required', 'integer', 'between:0,1440'],
+            'min_hours_self_drive' => ['required', 'integer', 'between:1,720'],
+            'min_hours_with_driver' => ['required', 'integer', 'between:1,720'],
+            'payment_grace_minutes' => ['required', 'integer', 'between:0,720'],
+            'early_pickup_minutes' => ['required', 'integer', 'between:0,1440'],
+            'buffer_minutes' => ['required', 'integer', 'between:0,720'],
         ], [
             'bank_accounts.required' => 'Isi rekening tujuan transfer.',
             'dp_percent.between' => 'DP antara 1 sampai 100 persen.',

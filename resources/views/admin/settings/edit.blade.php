@@ -20,6 +20,13 @@
         </select></label>
       <label>Toleransi terlambat (menit)<input type="number" name="late_tolerance_minutes" min="0" max="1440" value="{{ old('late_tolerance_minutes', $tolerance) }}" required></label>
       <label>Denda per jam (% tarif harian)<input type="number" name="late_fee_percent" min="0" max="100" value="{{ old('late_fee_percent', $latePercent) }}" required></label>
+      <p class="full"><b>Aturan waktu sewa</b></p>
+      <label>Pesan paling cepat sebelum mulai (menit)<input type="number" name="min_lead_minutes" min="0" max="1440" value="{{ old('min_lead_minutes', $policy['min_lead_minutes']) }}" required></label>
+      <label>Durasi minimal lepas kunci (jam)<input type="number" name="min_hours_self_drive" min="1" max="720" value="{{ old('min_hours_self_drive', $policy['min_hours_self_drive']) }}" required></label>
+      <label>Durasi minimal dengan sopir (jam)<input type="number" name="min_hours_with_driver" min="1" max="720" value="{{ old('min_hours_with_driver', $policy['min_hours_with_driver']) }}" required></label>
+      <label>Toleransi bayar setelah jadwal mulai (menit)<input type="number" name="payment_grace_minutes" min="0" max="720" value="{{ old('payment_grace_minutes', $policy['payment_grace_minutes']) }}" required></label>
+      <label>Mobil boleh diambil lebih awal (menit)<input type="number" name="early_pickup_minutes" min="0" max="1440" value="{{ old('early_pickup_minutes', $policy['early_pickup_minutes']) }}" required></label>
+      <label>Jeda antar sewa satu mobil (menit)<input type="number" name="buffer_minutes" min="0" max="720" value="{{ old('buffer_minutes', $policy['buffer_minutes']) }}" required></label>
       <p class="full muted">Perubahan batas bayar berlaku untuk persetujuan berikutnya. Denda dihitung saat pengembalian dicatat.</p>
       <div class="full"><button class="btn">Simpan</button></div>
     </form>

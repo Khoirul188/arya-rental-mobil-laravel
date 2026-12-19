@@ -121,7 +121,8 @@ class BookingService
                 $this->refuse('Mobil sedang tidak aktif, jadi pemesanan tidak bisa disetujui.');
             }
 
-            if ($booking->start_at->isPast()) {
+            // Admin yang telat sedikit tidak membuat pelanggan harus memesan ulang.
+            if ($booking->start_at->copy()->addMinutes(\App\Support\RentalPolicy::graceMinutes())->isPast()) {
                 $this->refuse('Jadwal mulai sudah lewat. Tolak pengajuan ini atau minta pelanggan memesan ulang.');
             }
 
@@ -142,8 +143,7 @@ class BookingService
 
             $booking->approved_by = $admin->id;
             $booking->approved_at = now();
-            // Batas bayar tidak boleh melewati jadwal mulai sewa.
-            $booking->payment_due_at = now()->addHours(PaymentService::dueHours())->min($booking->start_at);
+            $booking->payment_due_at = PaymentService::dueAt($booking);
         });
     }
 

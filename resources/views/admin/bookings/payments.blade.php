@@ -71,7 +71,22 @@
             action="{{ route($canRecord ? 'admin.bookings.payments.store' : 'admin.bookings.payments.refund', $booking) }}">
         @csrf
         <p class="full"><b>{{ $canRecord ? 'Catat uang yang sudah diterima' : 'Catat pengembalian dana' }}</b></p>
-        <label>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $canRecord ? $summary['remaining'] : $summary['net'] }}" value="{{ old('amount') }}" required></label>
+        @if ($canRecord)
+          @php
+            $first = $summary['net'] === 0;
+            $dpOffer = $first && $summary['dp'] < $summary['remaining'];
+            $choice = old('choice', $dpOffer ? 'dp' : 'full');
+          @endphp
+          <label class="full">Nominal yang diterima
+            <select name="choice" data-choice>
+              @if ($dpOffer)<option value="dp" @selected($choice === 'dp')>DP {{ $rupiah($summary['dp']) }}</option>@endif
+              <option value="full" @selected($choice === 'full')>{{ $first ? 'Bayar penuh' : 'Pelunasan' }} {{ $rupiah($summary['remaining']) }}</option>
+              <option value="custom" @selected($choice === 'custom')>Nominal lain (misalnya DP hasil negosiasi)</option>
+            </select></label>
+          <label class="full" data-custom>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $summary['remaining'] }}" value="{{ old('amount') }}"></label>
+        @else
+          <label>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $summary['net'] }}" value="{{ old('amount') }}" required></label>
+        @endif
         <label>Metode
           <select name="method" data-method>
             @foreach (\App\Enums\PaymentMethod::cases() as $method)
@@ -81,7 +96,7 @@
         </label>
         <label class="full" data-proof>Bukti transfer (foto atau PDF, maks. 4 MB)
           <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" data-shrink></label>
-        <label class="full">Catatan (opsional)<input type="text" name="note" value="{{ old('note') }}" maxlength="500"></label>
+        <label class="full">Catatan {{ $canRecord ? '(wajib jika nominal lain)' : '(opsional)' }}<input type="text" name="note" value="{{ old('note') }}" maxlength="500"></label>
         <div class="full"><button class="btn">Simpan</button></div>
       </form>
     @endif

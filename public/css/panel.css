@@ -263,3 +263,4 @@ i.out{background:#2a78d6}
   td::before{content:none}
   .figures{grid-template-columns:repeat(2,1fr)}
 }
+[hidden]{display:none!important}

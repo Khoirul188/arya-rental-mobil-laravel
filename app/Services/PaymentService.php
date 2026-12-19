@@ -39,6 +39,17 @@ class PaymentService
         return (int) (Setting::where('key', 'payment_due_hours')->value('value') ?: self::DEFAULT_DUE_HOURS);
     }
 
+    /**
+     * Batas bayar: lamanya diatur di Pengaturan, tetapi tidak melewati jadwal mulai
+     * ditambah toleransi (bayar tunai di tempat), dan selalu memberi sisa waktu minimal 30 menit.
+     */
+    public static function dueAt(Booking $booking): \Illuminate\Support\Carbon
+    {
+        $limit = $booking->start_at->copy()->addMinutes(\App\Support\RentalPolicy::graceMinutes());
+
+        return now()->addHours(self::dueHours())->min($limit)->max(now()->addMinutes(30));
+    }
+
     public static function bankAccounts(): string
     {
         return (string) Setting::where('key', 'bank_accounts')->value('value');
@@ -220,7 +231,7 @@ class PaymentService
 
             // Belum ada uang masuk: beri waktu lagi untuk mengirim bukti yang benar.
             if ($booking->payment_due_at && self::summary($booking)['net'] === 0) {
-                $extended = now()->addHours(self::dueHours())->min($booking->start_at);
+                $extended = self::dueAt($booking);
                 $booking->update(['payment_due_at' => $booking->payment_due_at->max($extended)]);
             }
         });

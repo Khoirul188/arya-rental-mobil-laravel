@@ -24,7 +24,7 @@ class ReportTest extends TestCase
         Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
         $this->withoutMiddleware(ThrottleRequests::class);
-        $this->travelTo(Carbon::parse('2027-01-10 08:00'));
+        $this->travelTo(Carbon::parse('2027-01-10 06:00'));
     }
 
     private function user(string $role): User
@@ -58,6 +58,7 @@ class ReportTest extends TestCase
         $booking = Booking::latest('id')->firstOrFail();
         $this->actingAs($this->user('admin'))->post("/admin/pemesanan/{$booking->id}/setujui")->assertSessionHasNoErrors();
         $this->post("/admin/pemesanan/{$booking->id}/pembayaran", ['amount' => 700000, 'method' => 'cash'])->assertSessionHasNoErrors();
+        $this->travelTo(Carbon::parse('2027-01-10 09:00'));
         $this->post("/admin/pemesanan/{$booking->id}/serah-terima", [
             'handover_date' => now()->format('Y-m-d\TH:i'), 'odometer' => 1000, 'fuel_level' => 8,
             'documents_checked' => 1, 'photo' => UploadedFile::fake()->create('m.jpg', 100, 'image/jpeg'),

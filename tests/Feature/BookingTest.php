@@ -150,8 +150,9 @@ class BookingTest extends TestCase
         $this->get('/armada/toyota-avanza-g'.$query)->assertSee('sudah terpakai');
         $this->post('/armada/toyota-avanza-g/pesan', $this->isian(['phone' => '085678901234']))->assertSessionHasErrors('start_at');
 
-        // Mulai tepat saat sewa sebelumnya selesai tidak dianggap bentrok.
-        $this->assertTrue($this->mobil()->isAvailableBetween($booking->end_at, $booking->end_at->copy()->addDay()));
+        // Ada jeda cuci dan cek 60 menit: mulai tepat saat sewa sebelumnya selesai belum boleh.
+        $this->assertFalse($this->mobil()->isAvailableBetween($booking->end_at, $booking->end_at->copy()->addDay()));
+        $this->assertTrue($this->mobil()->isAvailableBetween($booking->end_at->copy()->addMinutes(60), $booking->end_at->copy()->addDay()));
     }
 
     public function test_tolak_dan_batalkan_wajib_alasan(): void

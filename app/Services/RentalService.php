@@ -104,8 +104,10 @@ class RentalService
 
             $date = Carbon::parse($data['handover_date']);
 
-            if ($date->lt($booking->start_at->subDay()) || $date->gte($booking->end_at)) {
-                $this->refuse('Serah terima paling cepat 24 jam sebelum jadwal mulai dan sebelum jadwal selesai.');
+            $early = \App\Support\RentalPolicy::earlyPickupMinutes();
+
+            if ($date->lt($booking->start_at->copy()->subMinutes($early)) || $date->gte($booking->end_at)) {
+                $this->refuse('Serah terima paling cepat '.\App\Support\RentalPolicy::human($early).' sebelum jadwal mulai, dan harus sebelum jadwal selesai.');
             }
 
             if ($car->trashed() || $car->status !== CarStatus::Active) {

@@ -39,7 +39,27 @@ class PaymentController extends Controller
 
     public function store(Request $request, Booking $booking): RedirectResponse
     {
-        $this->payments->record($booking, $request->user(), ...$this->input($request));
+        $request->validate(['choice' => ['nullable', 'in:dp,full,custom']]);
+        $summary = PaymentService::summary($booking);
+
+        // DP dan pelunasan dihitung server, jadi tidak bisa salah ketik.
+        if ($request->input('choice') === 'dp') {
+            if ($summary['net'] > 0 || $summary['dp'] >= $summary['remaining']) {
+                return back()->withInput()->withErrors(['payment' => 'DP tidak tersedia untuk pemesanan ini. Pilih bayar penuh atau nominal lain.']);
+            }
+            $request->merge(['amount' => $summary['dp']]);
+        } elseif ($request->input('choice') === 'full') {
+            $request->merge(['amount' => $summary['remaining']]);
+        }
+
+        $input = $this->input($request);
+
+        // Nominal di luar ketentuan harus ada alasannya.
+        if ($request->input('choice') === 'custom' && ! in_array($input['amount'], [$summary['dp'], $summary['remaining']], true) && blank($input['note'])) {
+            return back()->withInput()->withErrors(['note' => 'Tulis catatan untuk nominal di luar DP atau pelunasan, misalnya "DP disepakati lewat WhatsApp".']);
+        }
+
+        $this->payments->record($booking, $request->user(), ...$input);
 
         return back()->with('status', 'Pembayaran dicatat.');
     }

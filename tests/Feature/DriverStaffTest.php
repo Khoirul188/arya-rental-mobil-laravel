@@ -192,7 +192,7 @@ class DriverStaffTest extends TestCase
 
         // Lewat jadwal dan belum kembali: sopir belum bisa diberi tugas lain yang sedang berjalan.
         $this->travelTo(Carbon::parse('2027-01-14 12:00'));
-        $next = $this->booking('toyota-innova-reborn', '2027-01-14 13:00', '2027-01-15 13:00');
+        $next = $this->booking('toyota-innova-reborn', '2027-01-14 14:30', '2027-01-15 14:30');
         $this->assign($next, $joko)->assertSessionHasErrors('driver');
 
         $this->actingAs($joko)->post("/driver/tugas/{$task->id}/selesai")->assertSessionHasNoErrors();

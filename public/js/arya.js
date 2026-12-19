@@ -87,6 +87,9 @@ if (estimate) {
         `<strong>${rupiah(price)} / hari${withDriver ? ` + sopir ${rupiah(driverFee)} / hari` : ''}</strong>`];
     } else if (duration <= 0) {
       lines = [`<span>Jadwal selesai harus lebih akhir dari jadwal mulai</span>`, `<strong>-</strong>`];
+    } else if (duration < Number(withDriver ? estimate.dataset.minDriver : estimate.dataset.minSelf) * 3600000) {
+      const hours = withDriver ? estimate.dataset.minDriver : estimate.dataset.minSelf;
+      lines = [`<span>Lama sewa minimal ${hours} jam untuk layanan ini</span>`, `<strong>-</strong>`];
     } else {
       const days = Math.ceil(duration / 86400000);
       const fee = withDriver ? driverFee * days : 0;
@@ -127,4 +130,18 @@ if (docs) {
 
   service.addEventListener('change', toggle);
   toggle();
+}
+
+// Dengan sopir: mobil dibawa sopir, jadi lokasinya penjemputan dan tujuan
+const serviceSelect = document.getElementById('ord-service');
+
+if (serviceSelect) {
+  const relabel = () => {
+    const index = serviceSelect.value === 'with_driver' ? 1 : 0;
+    document.querySelectorAll('[data-lbl]').forEach((el) => (el.textContent = el.dataset.lbl.split('|')[index]));
+    document.querySelectorAll('[data-ph]').forEach((el) => (el.placeholder = el.dataset.ph.split('|')[index]));
+  };
+
+  serviceSelect.addEventListener('change', relabel);
+  relabel();
 }

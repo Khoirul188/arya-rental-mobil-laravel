@@ -44,8 +44,9 @@
           <dt>Layanan</dt><dd>{{ $booking->rental_type->label() }}</dd>
           <dt>Mulai</dt><dd>{{ $booking->start_at->format('d/m/Y H:i') }}</dd>
           <dt>Selesai</dt><dd>{{ $booking->end_at->format('d/m/Y H:i') }}</dd>
-          <dt>Ambil</dt><dd>{{ $booking->pickup_location }}</dd>
-          <dt>Kembali</dt><dd>{{ $booking->return_location }}</dd>
+          @php $drv = $booking->rental_type === \App\Enums\RentalType::WithDriver; @endphp
+          <dt>{{ $drv ? 'Penjemputan' : 'Ambil' }}</dt><dd>{{ $booking->pickup_location }}</dd>
+          <dt>{{ $drv ? 'Tujuan' : 'Kembali' }}</dt><dd>{{ $booking->return_location }}</dd>
           <dt>Mobil</dt><dd>{{ $booking->total_days }} hari &times; {{ $rupiah($booking->price_per_day) }}</dd>
           @if ($booking->driver_fee_total > 0)
             <dt>Sopir</dt><dd>{{ $booking->total_days }} hari &times; {{ $rupiah($booking->driver_fee_per_day) }}</dd>

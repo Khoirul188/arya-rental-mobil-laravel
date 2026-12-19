@@ -42,3 +42,17 @@ document.querySelectorAll('select[data-role]').forEach((select) => {
   select.addEventListener('change', toggle);
   toggle();
 });
+
+// Form catat pembayaran: kolom nominal hanya untuk "nominal lain"
+document.querySelectorAll('select[data-choice]').forEach((select) => {
+  const field = select.form.querySelector('[data-custom]');
+  const toggle = () => {
+    const custom = select.value === 'custom';
+    field.hidden = !custom;
+    field.querySelector('input').required = custom;
+    field.querySelector('input').disabled = !custom;
+  };
+
+  select.addEventListener('change', toggle);
+  toggle();
+});

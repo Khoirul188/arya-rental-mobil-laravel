@@ -75,7 +75,10 @@ class Car extends Model
                 // Mobil yang sudah dikembalikan tidak lagi menahan jadwal.
                 ->whereDoesntHave('rentalReturn')
                 ->where(fn ($q) => $q
-                    ->where(fn ($overlap) => $overlap->where('start_at', '<', $end)->where('end_at', '>', $start))
+                    // Jeda cuci dan cek: sewa lain dianggap lebih panjang di kedua ujungnya.
+                    ->where(fn ($overlap) => $overlap
+                        ->where('start_at', '<', $end->copy()->addMinutes(\App\Support\RentalPolicy::bufferMinutes()))
+                        ->where('end_at', '>', $start->copy()->subMinutes(\App\Support\RentalPolicy::bufferMinutes())))
                     // Lewat jadwal selesai tetapi belum kembali: tetap terpakai (PRD 9.1).
                     ->orWhere(fn ($late) => $late->where('end_at', '<', now())->whereHas('handover'))))
             ->whereDoesntHave('maintenances', fn (Builder $maintenance) => $maintenance

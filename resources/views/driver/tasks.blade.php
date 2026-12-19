@@ -21,7 +21,7 @@
           <dt>Selesai</dt><dd>{{ $booking->end_at->format('d/m/Y H:i') }}</dd>
           @if ($open)
             <dt>Jemput</dt><dd>{{ $booking->pickup_location }}</dd>
-            <dt>Antar</dt><dd>{{ $booking->return_location }}</dd>
+            <dt>Tujuan</dt><dd>{{ $booking->return_location }}</dd>
             <dt>Pelanggan</dt><dd>{{ $booking->customer->name }}</dd>
           @endif
           @if ($task->notes)<dt>Catatan</dt><dd>{{ $task->notes }}</dd>@endif

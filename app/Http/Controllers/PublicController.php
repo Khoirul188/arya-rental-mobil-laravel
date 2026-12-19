@@ -96,10 +96,10 @@ class PublicController extends Controller
         $validator = Validator::make($request->query(), [
             'layanan' => ['nullable', Rule::enum(RentalType::class)],
             'mulai' => ['nullable', 'required_with:selesai', 'date_format:Y-m-d\TH:i',
-                'after_or_equal:'.now()->subMinutes(5)->format('Y-m-d\TH:i')],
+                'after_or_equal:'.now()->addMinutes(\App\Support\RentalPolicy::leadMinutes())->format('Y-m-d\TH:i')],
             'selesai' => ['nullable', 'required_with:mulai', 'date_format:Y-m-d\TH:i', 'after:mulai'],
         ], [
-            'mulai.after_or_equal' => 'Jadwal mulai tidak boleh di masa lalu.',
+            'mulai.after_or_equal' => 'Jadwal mulai paling cepat '.\App\Support\RentalPolicy::human(\App\Support\RentalPolicy::leadMinutes()).' dari sekarang.',
             'selesai.after' => 'Jadwal selesai harus lebih akhir dari jadwal mulai.',
             'required_with' => 'Lengkapi jadwal mulai dan selesai.',
             'date_format' => 'Format jadwal tidak valid.',
