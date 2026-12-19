@@ -20,7 +20,7 @@ class AdminBookingRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('bookings.approve');
+        return $this->user()->can('bookings.create');
     }
 
     protected function prepareForValidation(): void

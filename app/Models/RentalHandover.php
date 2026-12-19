@@ -21,6 +21,7 @@ class RentalHandover extends Model
         'notes',
         'guarantee_type',
         'guarantee_value',
+        'guarantee_deducted',
         'guarantee_note',
         'guarantee_returned_at',
         'guarantee_returned_by',

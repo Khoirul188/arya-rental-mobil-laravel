@@ -112,7 +112,7 @@ class PaymentController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::enum(PaymentMethod::class)->except(PaymentMethod::Guarantee)],
             'note' => ['nullable', 'string', 'max:500'],
             // Tunai tidak punya bukti, jadi berkasnya diabaikan.
             'proof' => ['exclude_unless:method,bank_transfer', 'required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],

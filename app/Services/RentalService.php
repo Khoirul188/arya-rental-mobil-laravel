@@ -235,10 +235,31 @@ class RentalService
         });
     }
 
-    /** Jaminan dikembalikan ke pelanggan setelah mobil kembali dan biaya diselesaikan. */
-    public function returnGuarantee(Booking $booking, User $staff): void
+    /**
+     * Rencana penyelesaian jaminan. Uang tunai dipotong dulu untuk sisa tagihan
+     * (denda, kerusakan, biaya lain), sisanya dikembalikan ke pelanggan.
+     *
+     * @return array{deduct:int, refund:int, remaining_after:int}
+     */
+    public static function guaranteeSettlement(Booking $booking): array
     {
-        DB::transaction(function () use ($booking, $staff) {
+        $remaining = PaymentService::summary($booking)['remaining'];
+        $value = (int) $booking->handover?->guarantee_value;
+        $cash = $booking->handover?->guarantee_type === 'cash';
+        $deduct = $cash ? min($value, $remaining) : 0;
+
+        return ['deduct' => $deduct, 'refund' => $cash ? $value - $deduct : 0, 'remaining_after' => $remaining - $deduct];
+    }
+
+    /**
+     * Menyelesaikan jaminan setelah mobil kembali. Jaminan tunai otomatis dipotong untuk
+     * sisa tagihan. Jaminan lain (motor, kartu) baru bisa dikembalikan jika tagihan lunas.
+     *
+     * @return array{deduct:int, refund:int, remaining_after:int}
+     */
+    public function returnGuarantee(Booking $booking, User $staff): array
+    {
+        return DB::transaction(function () use ($booking, $staff) {
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $handover = $locked->handover;
 
@@ -247,20 +268,40 @@ class RentalService
             }
 
             if (! $locked->rentalReturn()->exists()) {
-                $this->refuse('Jaminan baru bisa dikembalikan setelah mobil kembali.');
+                $this->refuse('Jaminan baru bisa diselesaikan setelah mobil kembali.');
             }
 
-            if (PaymentService::summary($locked)['remaining'] > 0) {
+            if (PaymentService::hasPending($locked)) {
+                $this->refuse('Ada bukti pembayaran yang menunggu verifikasi. Proses dulu agar tidak tercatat dua kali.');
+            }
+
+            $plan = self::guaranteeSettlement($locked);
+
+            if ($handover->guarantee_type !== 'cash' && $plan['remaining_after'] > 0) {
                 $this->refuse('Masih ada sisa tagihan. Selesaikan dulu sebelum jaminan dikembalikan.');
             }
 
-            $handover->update(['guarantee_returned_at' => now(), 'guarantee_returned_by' => $staff->id]);
+            if ($plan['deduct'] > 0) {
+                app(PaymentService::class)->deductGuarantee($locked, $staff, $plan['deduct']);
+            }
+
+            $handover->update([
+                'guarantee_deducted' => $plan['deduct'],
+                'guarantee_returned_at' => now(),
+                'guarantee_returned_by' => $staff->id,
+            ]);
+
+            $rupiah = fn (int $n) => 'Rp'.number_format($n, 0, ',', '.');
             $locked->statusHistories()->create([
                 'changed_by' => $staff->id,
                 'old_status' => $locked->booking_status->value,
                 'new_status' => $locked->booking_status->value,
-                'description' => 'Jaminan dikembalikan: '.$handover->guaranteeLabel(),
+                'description' => $handover->guarantee_type === 'cash'
+                    ? 'Jaminan '.$rupiah((int) $handover->guarantee_value).' diselesaikan: dipotong '.$rupiah($plan['deduct']).', dikembalikan tunai '.$rupiah($plan['refund'])
+                    : 'Jaminan dikembalikan: '.$handover->guaranteeLabel(),
             ]);
+
+            return $plan;
         });
     }
 

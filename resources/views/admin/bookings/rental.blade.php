@@ -23,7 +23,8 @@
           @if ($handover->guarantee_type === 'none') Tidak ada
           @else
             {{ $handover->guaranteeLabel() }} &middot;
-            @if ($handover->guarantee_returned_at) <b>Dikembalikan {{ $handover->guarantee_returned_at->format('d/m/Y H:i') }}</b>
+            @if ($handover->guarantee_returned_at) <b>Diselesaikan {{ $handover->guarantee_returned_at->format('d/m/Y H:i') }}</b>
+              @if ($handover->guarantee_type === 'cash') <br>Dipotong {{ $rupiah($handover->guarantee_deducted) }}, dikembalikan tunai {{ $rupiah($handover->guarantee_value - $handover->guarantee_deducted) }} @endif
             @else <b>Ditahan</b> @endif
           @endif
         </dd>
@@ -112,14 +113,23 @@
 
   @if ($approved && $returned)
     @can('returns.manage')
-      @if ($summary['remaining'] > 0)
+      @if ($handover->guaranteeHeld())
+        @php $plan = \App\Services\RentalService::guaranteeSettlement($booking); $cashG = $handover->guarantee_type === 'cash'; @endphp
+        @if (! $cashG && $summary['remaining'] > 0)
+          <p class="record">Masih ada sisa tagihan {{ $rupiah($summary['remaining']) }}. Catat pembayarannya di bagian Pembayaran, lalu kembalikan jaminan.</p>
+        @else
+          <form class="record" method="POST" action="{{ route('admin.bookings.guarantee', $booking) }}" data-confirm="Selesaikan jaminan {{ $handover->guaranteeLabel() }}?">
+            @csrf
+            <p>Jaminan masih ditahan: <b>{{ $handover->guaranteeLabel() }}</b>.</p>
+            @if ($cashG)
+              <p>Tagihan tambahan {{ $rupiah($summary['remaining']) }}: dipotong dari jaminan <b>{{ $rupiah($plan['deduct']) }}</b>,
+                uang tunai yang dikembalikan <b>{{ $rupiah($plan['refund']) }}</b>@if ($plan['remaining_after'] > 0), sisa tagihan yang masih harus dibayar pelanggan <b>{{ $rupiah($plan['remaining_after']) }}</b>@endif.</p>
+            @endif
+            <button class="btn">{{ $cashG && $plan['deduct'] > 0 ? 'Potong dan Kembalikan Jaminan' : 'Jaminan Sudah Dikembalikan' }}</button>
+          </form>
+        @endif
+      @elseif ($summary['remaining'] > 0)
         <p class="record">Masih ada sisa tagihan {{ $rupiah($summary['remaining']) }}. Catat pembayarannya di bagian Pembayaran.</p>
-      @elseif ($handover->guaranteeHeld())
-        <form class="record" method="POST" action="{{ route('admin.bookings.guarantee', $booking) }}" data-confirm="Kembalikan jaminan {{ $handover->guaranteeLabel() }} ke pelanggan?">
-          @csrf
-          <p>Jaminan masih ditahan: <b>{{ $handover->guaranteeLabel() }}</b>. Kembalikan ke pelanggan sebelum menyelesaikan pemesanan.</p>
-          <button class="btn">Jaminan Sudah Dikembalikan</button>
-        </form>
       @else
         <form class="record" method="POST" action="{{ route('admin.bookings.complete', $booking) }}" data-confirm="Selesaikan pemesanan {{ $booking->booking_code }}?">
           @csrf

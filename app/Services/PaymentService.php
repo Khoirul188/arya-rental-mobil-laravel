@@ -161,6 +161,16 @@ class PaymentService
         });
     }
 
+    /**
+     * Uang jaminan tunai dipotong untuk melunasi tagihan. Dipanggil dari RentalService
+     * yang sudah mengunci pemesanan, jadi tidak membuka kunci sendiri.
+     */
+    public function deductGuarantee(Booking $locked, User $staff, int $amount): Payment
+    {
+        return $this->create($locked, PaymentType::Remaining, $amount, PaymentMethod::Guarantee,
+            $this->verifiedBy($staff) + ['notes' => 'Dipotong dari uang jaminan']);
+    }
+
     /** Menyimpan bukti transfer ke disk privat, dan membuangnya lagi jika pencatatan gagal. */
     private function withProof(Booking $booking, PaymentMethod $method, ?UploadedFile $proof, callable $work): Payment
     {

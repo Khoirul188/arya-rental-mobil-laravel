@@ -100,9 +100,24 @@ class RentalController extends Controller
 
     public function returnGuarantee(Request $request, Booking $booking): RedirectResponse
     {
-        $this->rentals->returnGuarantee($booking, $request->user());
+        $plan = $this->rentals->returnGuarantee($booking, $request->user());
+        $rupiah = fn (int $n) => 'Rp'.number_format($n, 0, ',', '.');
 
-        return back()->with('status', 'Jaminan dikembalikan ke pelanggan.');
+        $message = 'Jaminan diselesaikan.';
+
+        if ($plan['deduct'] > 0) {
+            $message .= ' Dipotong '.$rupiah($plan['deduct']).' untuk tagihan.';
+        }
+
+        if ($plan['refund'] > 0) {
+            $message .= ' Kembalikan uang tunai '.$rupiah($plan['refund']).' ke pelanggan.';
+        }
+
+        if ($plan['remaining_after'] > 0) {
+            $message .= ' Sisa tagihan '.$rupiah($plan['remaining_after']).' masih harus dibayar pelanggan.';
+        }
+
+        return back()->with('status', $message);
     }
 
     public function photo(Booking $booking, string $kind): StreamedResponse

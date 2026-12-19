@@ -94,10 +94,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Pemesanan (tahap 6)
         Route::controller(Admin\BookingController::class)->prefix('pemesanan')->name('bookings.')->group(function () {
             // Harus sebelum /{booking}, kalau tidak "baru" dibaca sebagai kode pemesanan.
-            Route::middleware('permission:bookings.approve')->group(function () {
+            Route::middleware('permission:bookings.create')->group(function () {
                 Route::get('/baru', 'create')->name('create');
                 Route::post('/baru', 'store')->name('store');
             });
+            Route::post('/{booking}/perpanjang', 'extend')->middleware('permission:bookings.extend')->name('extend');
             Route::middleware('permission:bookings.view')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{booking}', 'show')->name('show');
@@ -108,7 +109,6 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('/{booking}/setujui', 'approve')->name('approve');
                 Route::post('/{booking}/tolak', 'reject')->name('reject');
                 Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
-                Route::post('/{booking}/perpanjang', 'extend')->name('extend');
             });
         });
 

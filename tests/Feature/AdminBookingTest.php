@@ -123,12 +123,12 @@ class AdminBookingTest extends TestCase
         $this->assertSame(1, Booking::count());
     }
 
-    public function test_hanya_admin_yang_boleh_membuat_atau_memperpanjang(): void
+    public function test_hanya_admin_dan_staf_yang_boleh_membuat_atau_memperpanjang(): void
     {
         $this->buat()->assertSessionHasNoErrors();
         $booking = Booking::firstOrFail();
 
-        foreach (['staff', 'owner', 'driver'] as $role) {
+        foreach (['owner', 'driver'] as $role) {
             $this->actingAs($this->user($role))->get('/admin/pemesanan/baru')->assertForbidden();
             $this->actingAs($this->user($role))->post("/admin/pemesanan/{$booking->id}/perpanjang", ['new_end_at' => '2027-01-12T08:00'])->assertForbidden();
         }
@@ -288,5 +288,113 @@ class AdminBookingTest extends TestCase
         Setting::updateOrCreate(['key' => 'guarantee_required'], ['value' => '1']);
         $this->assertSame('with_driver', $booking->rental_type->value);
         $this->get("/admin/pemesanan/{$booking->id}")->assertOk()->assertDontSee('Nominal jaminan');
+    }
+
+    public function test_staf_membuat_dan_memperpanjang_pemesanan(): void
+    {
+        $staff = $this->user('staff');
+        $this->actingAs($staff)->get('/admin/pemesanan')->assertOk()->assertSee('+ Pemesanan Baru');
+        $this->actingAs($staff)->get('/admin/pemesanan/baru')->assertOk();
+
+        $this->actingAs($staff)->post('/admin/pemesanan/baru', [
+            'car_id' => $this->carId(), 'source' => 'whatsapp', 'name' => 'Tono', 'phone' => '081255556666', 'address' => 'Pati',
+            'rental_type' => 'with_driver', 'start_at' => '2027-01-10T09:00', 'end_at' => '2027-01-11T09:00',
+            'pickup_location' => 'Garasi', 'return_location' => 'Garasi', 'approve_now' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $booking = Booking::firstOrFail();
+        $this->assertSame('approved', $booking->booking_status->value);
+        $this->assertSame($staff->id, $booking->statusHistories()->orderBy('id')->first()->changed_by);
+
+        $this->actingAs($staff)->get("/admin/pemesanan/{$booking->id}")->assertOk()->assertSee('Perpanjang Sewa');
+        $this->actingAs($staff)->post("/admin/pemesanan/{$booking->id}/perpanjang", ['new_end_at' => '2027-01-12T09:00'])->assertSessionHasNoErrors();
+        $this->assertSame('2027-01-12 09:00', $booking->refresh()->end_at->format('Y-m-d H:i'));
+    }
+
+    /** Mobil keluar dengan jaminan tunai Rp500.000, kembali dengan kerusakan $damage. */
+    private function sewaDenganJaminanTunai(int $damage): Booking
+    {
+        $this->buat()->assertSessionHasNoErrors();
+        $booking = Booking::firstOrFail();
+        $this->pay($booking, 350000);
+        $this->handover($booking, ['guarantee_type' => 'cash', 'guarantee_value' => 500000])->assertSessionHasNoErrors();
+        $this->travelTo(Carbon::parse('2027-01-11 07:00'));
+        $this->actingAs($this->user('admin'))->post("/admin/pemesanan/{$booking->id}/kembali", [
+            'return_date' => now()->format('Y-m-d\TH:i'), 'odometer' => 10200, 'fuel_level' => 8, 'condition' => 'good',
+            'damage_fee' => $damage, 'condition_notes' => $damage ? 'Spion pecah' : null, 'photo' => $this->photo(),
+        ])->assertSessionHasNoErrors();
+
+        return $booking->refresh();
+    }
+
+    public function test_kerusakan_dipotong_otomatis_dari_jaminan_tunai(): void
+    {
+        $booking = $this->sewaDenganJaminanTunai(200000);
+        $this->get("/admin/pemesanan/{$booking->id}")->assertSee('Potong dan Kembalikan Jaminan')->assertSee('uang tunai yang dikembalikan')->assertSee('Rp300.000');
+        $this->post("/admin/pemesanan/{$booking->id}/selesai")->assertSessionHasErrors('rental');
+
+        $this->actingAs($this->user('staff'))->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")
+            ->assertSessionHasNoErrors()->assertSessionHas('status');
+
+        $handover = $booking->refresh()->handover;
+        $this->assertSame(200000, (int) $handover->guarantee_deducted);
+        $this->assertNotNull($handover->guarantee_returned_at);
+        $payment = $booking->payments()->where('payment_method', 'guarantee')->firstOrFail();
+        $this->assertSame(200000, (int) $payment->amount);
+        $this->assertSame('verified', $payment->payment_status->value);
+        $this->assertSame(0, \App\Services\PaymentService::summary($booking)['remaining']);
+        $this->get("/admin/pemesanan/{$booking->id}")->assertSee('Dipotong Rp200.000, dikembalikan tunai Rp300.000');
+
+        // Tidak bisa dipotong dua kali.
+        $this->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")->assertSessionHasErrors('rental');
+        $this->actingAs($this->user('admin'))->post("/admin/pemesanan/{$booking->id}/selesai")->assertSessionHasNoErrors();
+    }
+
+    public function test_kerusakan_melebihi_jaminan_sisanya_dibayar_pelanggan(): void
+    {
+        $booking = $this->sewaDenganJaminanTunai(700000);
+        $this->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")->assertSessionHasNoErrors();
+
+        $this->assertSame(500000, (int) $booking->refresh()->handover->guarantee_deducted);
+        $this->assertSame(200000, \App\Services\PaymentService::summary($booking)['remaining']);
+        $this->post("/admin/pemesanan/{$booking->id}/selesai")->assertSessionHasErrors('rental');
+        $this->pay($booking, 200000);
+        $this->post("/admin/pemesanan/{$booking->id}/selesai")->assertSessionHasNoErrors();
+    }
+
+    public function test_jaminan_tunai_tanpa_biaya_tambahan_dikembalikan_penuh(): void
+    {
+        $booking = $this->sewaDenganJaminanTunai(0);
+        $this->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")->assertSessionHasNoErrors();
+
+        $this->assertSame(0, (int) $booking->refresh()->handover->guarantee_deducted);
+        $this->assertSame(0, $booking->payments()->where('payment_method', 'guarantee')->count());
+    }
+
+    public function test_jaminan_bukan_tunai_tidak_bisa_dipotong(): void
+    {
+        $this->buat()->assertSessionHasNoErrors();
+        $booking = Booking::firstOrFail();
+        $this->pay($booking, 350000);
+        $this->handover($booking, ['guarantee_type' => 'motorcycle', 'guarantee_note' => 'K 1 AB'])->assertSessionHasNoErrors();
+        $this->travelTo(Carbon::parse('2027-01-11 07:00'));
+        $this->actingAs($this->user('admin'))->post("/admin/pemesanan/{$booking->id}/kembali", [
+            'return_date' => now()->format('Y-m-d\TH:i'), 'odometer' => 10200, 'fuel_level' => 8, 'condition' => 'good',
+            'damage_fee' => 100000, 'condition_notes' => 'Lecet', 'photo' => $this->photo(),
+        ])->assertSessionHasNoErrors();
+
+        $this->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")->assertSessionHasErrors('rental');
+        $this->assertSame(0, $booking->payments()->where('payment_method', 'guarantee')->count());
+        $this->pay($booking, 100000);
+        $this->post("/admin/pemesanan/{$booking->id}/jaminan-kembali")->assertSessionHasNoErrors();
+    }
+
+    public function test_metode_potong_jaminan_tidak_bisa_dipilih_manual(): void
+    {
+        $this->buat()->assertSessionHasNoErrors();
+        $booking = Booking::firstOrFail();
+
+        $this->post("/admin/pemesanan/{$booking->id}/pembayaran", ['amount' => 100000, 'method' => 'guarantee'])->assertSessionHasErrors('method');
+        $this->assertSame(0, $booking->payments()->count());
     }
 }

@@ -89,7 +89,7 @@
         @endif
         <label>Metode
           <select name="method" data-method>
-            @foreach (\App\Enums\PaymentMethod::cases() as $method)
+            @foreach (collect(\App\Enums\PaymentMethod::cases())->reject(fn ($m) => $m === \App\Enums\PaymentMethod::Guarantee) as $method)
               <option value="{{ $method->value }}" @selected(old('method', 'cash') === $method->value)>{{ $method->label() }}</option>
             @endforeach
           </select>

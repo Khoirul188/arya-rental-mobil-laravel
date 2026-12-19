@@ -88,7 +88,7 @@
       @include('admin.bookings.rental')
     @endif
 
-    @can('bookings.approve')
+    @can('bookings.extend')
       @if ($approved && ! $booking->rentalReturn)
         <section class="panel">
           <div class="panel-head"><h2>Perpanjang Sewa</h2><span class="muted">Selesai sekarang {{ $booking->end_at->format('d/m/Y H:i') }}</span></div>

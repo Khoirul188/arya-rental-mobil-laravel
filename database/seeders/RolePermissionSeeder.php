@@ -16,7 +16,7 @@ class RolePermissionSeeder extends Seeder
 
         $all = [
             'users.manage', 'cars.manage', 'customers.view', 'customers.manage',
-            'bookings.view', 'bookings.approve', 'payments.record', 'payments.verify',
+            'bookings.view', 'bookings.approve', 'bookings.create', 'bookings.extend', 'payments.record', 'payments.verify',
             'handovers.manage', 'returns.manage', 'inspections.manage',
             'drivers.manage', 'expenses.record', 'expenses.manage',
             'assignments.view-own', 'assignments.update-own',
@@ -31,7 +31,7 @@ class RolePermissionSeeder extends Seeder
         $map = [
             Role::Admin->value => $all,
             Role::Staff->value => [
-                'bookings.view', 'customers.view', 'handovers.manage',
+                'bookings.view', 'bookings.create', 'bookings.extend', 'customers.view', 'handovers.manage',
                 'returns.manage', 'inspections.manage',
             ],
             Role::Driver->value => ['assignments.view-own', 'assignments.update-own'],
