@@ -18,6 +18,11 @@
           <option value="full" @selected(old('handover_requirement', $requirement) === 'full')>Harus lunas</option>
           <option value="dp" @selected(old('handover_requirement', $requirement) === 'dp')>Cukup DP</option>
         </select></label>
+      <label>Jaminan lepas kunci
+        <select name="guarantee_required">
+          <option value="0" @selected((string) old('guarantee_required', $guarantee ? 1 : 0) === '0')>Tidak wajib</option>
+          <option value="1" @selected((string) old('guarantee_required', $guarantee ? 1 : 0) === '1')>Wajib saat serah terima</option>
+        </select></label>
       <label>Toleransi terlambat (menit)<input type="number" name="late_tolerance_minutes" min="0" max="1440" value="{{ old('late_tolerance_minutes', $tolerance) }}" required></label>
       <label>Denda per jam (% tarif harian)<input type="number" name="late_fee_percent" min="0" max="100" value="{{ old('late_fee_percent', $latePercent) }}" required></label>
       <p class="full"><b>Aturan waktu sewa</b></p>

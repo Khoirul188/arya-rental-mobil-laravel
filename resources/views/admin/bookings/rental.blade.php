@@ -17,6 +17,17 @@
       <dt>Odometer awal</dt><dd>{{ number_format($handover->odometer, 0, ',', '.') }} km</dd>
       <dt>BBM awal</dt><dd>{{ $fuel($handover->fuel_level) }}</dd>
       @if ($handover->condition_notes)<dt>Kondisi awal</dt><dd>{{ $handover->condition_notes }}</dd>@endif
+      @if ($booking->rental_type === \App\Enums\RentalType::SelfDrive)
+        <dt>Jaminan</dt>
+        <dd>
+          @if ($handover->guarantee_type === 'none') Tidak ada
+          @else
+            {{ $handover->guaranteeLabel() }} &middot;
+            @if ($handover->guarantee_returned_at) <b>Dikembalikan {{ $handover->guarantee_returned_at->format('d/m/Y H:i') }}</b>
+            @else <b>Ditahan</b> @endif
+          @endif
+        </dd>
+      @endif
       @can('handovers.manage')
         <dt>Foto awal</dt><dd><a class="link" href="{{ route('admin.bookings.photo', [$booking, 'serah']) }}" target="_blank" rel="noopener">Lihat foto</a></dd>
       @endcan
@@ -54,6 +65,14 @@
         <label>Foto mobil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-shrink required></label>
         <label class="full">Kondisi (lecet, penyok, kelengkapan)<textarea name="condition_notes" rows="2" maxlength="1000">{{ old('condition_notes') }}</textarea></label>
         @if ($booking->rental_type === \App\Enums\RentalType::SelfDrive)
+          <label>Jaminan{{ \App\Services\RentalService::guaranteeRequired() ? ' (wajib)' : '' }}
+            <select name="guarantee_type">
+              @unless (\App\Services\RentalService::guaranteeRequired())<option value="none">Tanpa jaminan</option>@endunless
+              @foreach (\App\Models\RentalHandover::GUARANTEES as $value => $label)<option value="{{ $value }}" @selected(old('guarantee_type') === $value)>{{ $label }}</option>@endforeach
+            </select>
+          </label>
+          <label>Nominal jaminan tunai (Rp)<input type="number" name="guarantee_value" min="1" value="{{ old('guarantee_value') }}"></label>
+          <label class="full">Keterangan jaminan (mis. plat motor, jenis kartu)<input name="guarantee_note" maxlength="200" value="{{ old('guarantee_note') }}"></label>
           <label class="full tick"><input type="checkbox" name="documents_checked" value="1" required> KTP dan SIM asli sudah dicocokkan</label>
         @endif
         <div class="full"><button class="btn">Simpan Serah Terima</button></div>
@@ -95,6 +114,12 @@
     @can('returns.manage')
       @if ($summary['remaining'] > 0)
         <p class="record">Masih ada sisa tagihan {{ $rupiah($summary['remaining']) }}. Catat pembayarannya di bagian Pembayaran.</p>
+      @elseif ($handover->guaranteeHeld())
+        <form class="record" method="POST" action="{{ route('admin.bookings.guarantee', $booking) }}" data-confirm="Kembalikan jaminan {{ $handover->guaranteeLabel() }} ke pelanggan?">
+          @csrf
+          <p>Jaminan masih ditahan: <b>{{ $handover->guaranteeLabel() }}</b>. Kembalikan ke pelanggan sebelum menyelesaikan pemesanan.</p>
+          <button class="btn">Jaminan Sudah Dikembalikan</button>
+        </form>
       @else
         <form class="record" method="POST" action="{{ route('admin.bookings.complete', $booking) }}" data-confirm="Selesaikan pemesanan {{ $booking->booking_code }}?">
           @csrf

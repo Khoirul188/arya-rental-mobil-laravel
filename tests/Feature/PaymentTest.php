@@ -219,7 +219,7 @@ class PaymentTest extends TestCase
         $this->get('/admin/pengaturan')->assertOk();
         $this->put('/admin/pengaturan', ['whatsapp' => '0812-1111-2222', 'bank_accounts' => 'BRI 9', 'dp_percent' => 50, 'payment_due_hours' => 6,
             'handover_requirement' => 'dp', 'late_tolerance_minutes' => 30, 'late_fee_percent' => 20,
-            'min_lead_minutes' => 120, 'min_hours_self_drive' => 24, 'min_hours_with_driver' => 12, 'payment_grace_minutes' => 60, 'early_pickup_minutes' => 120, 'buffer_minutes' => 60])
+            'min_lead_minutes' => 120, 'min_hours_self_drive' => 24, 'min_hours_with_driver' => 12, 'payment_grace_minutes' => 60, 'early_pickup_minutes' => 120, 'buffer_minutes' => 60, 'guarantee_required' => 0])
             ->assertSessionHasNoErrors();
         $this->assertSame('6281211112222', Setting::where('key', 'whatsapp')->value('value'));
         $this->assertSame('50', Setting::where('key', 'dp_percent')->value('value'));

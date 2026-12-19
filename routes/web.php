@@ -93,6 +93,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin|staff')->prefix('admin')->name('admin.')->group(function () {
         // Pemesanan (tahap 6)
         Route::controller(Admin\BookingController::class)->prefix('pemesanan')->name('bookings.')->group(function () {
+            // Harus sebelum /{booking}, kalau tidak "baru" dibaca sebagai kode pemesanan.
+            Route::middleware('permission:bookings.approve')->group(function () {
+                Route::get('/baru', 'create')->name('create');
+                Route::post('/baru', 'store')->name('store');
+            });
             Route::middleware('permission:bookings.view')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{booking}', 'show')->name('show');
@@ -103,6 +108,7 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('/{booking}/setujui', 'approve')->name('approve');
                 Route::post('/{booking}/tolak', 'reject')->name('reject');
                 Route::post('/{booking}/batalkan', 'cancel')->name('cancel');
+                Route::post('/{booking}/perpanjang', 'extend')->name('extend');
             });
         });
 
@@ -121,6 +127,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::middleware('permission:returns.manage')->group(function () {
                 Route::post('pemesanan/{booking}/kembali', 'return')->name('bookings.return');
                 Route::post('pemesanan/{booking}/selesai', 'complete')->name('bookings.complete');
+                Route::post('pemesanan/{booking}/jaminan-kembali', 'returnGuarantee')->name('bookings.guarantee');
             });
         });
 

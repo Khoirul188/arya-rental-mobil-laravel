@@ -37,6 +37,12 @@ class RentalService
         return (int) (self::setting('late_fee_percent') ?? self::DEFAULT_LATE_PERCENT);
     }
 
+    /** Apakah lepas kunci wajib menitipkan jaminan. */
+    public static function guaranteeRequired(): bool
+    {
+        return self::setting('guarantee_required') === '1';
+    }
+
     /** 'full' = lunas sebelum mobil diambil, 'dp' = cukup DP. */
     public static function handoverRequirement(): string
     {
@@ -125,7 +131,18 @@ class RentalService
                 $this->refuse('Jam serah terima bentrok dengan jadwal lain mobil ini.');
             }
 
+            $guarantee = $data['guarantee_type'] ?? 'none';
+
+            if ($booking->rental_type !== RentalType::SelfDrive) {
+                $guarantee = 'none';
+            } elseif ($guarantee === 'none' && self::guaranteeRequired()) {
+                $this->refuse('Jaminan wajib untuk lepas kunci. Pilih jenis jaminan yang dititipkan pelanggan.');
+            }
+
             $booking->handover()->create([
+                'guarantee_type' => $guarantee,
+                'guarantee_value' => $guarantee === 'none' ? null : ($data['guarantee_value'] ?? null),
+                'guarantee_note' => $guarantee === 'none' ? null : ($data['guarantee_note'] ?? null),
                 'staff_id' => $staff->id,
                 'handover_date' => $date,
                 'odometer' => $data['odometer'],
@@ -201,6 +218,10 @@ class RentalService
                 $this->refuse('Pemesanan belum bisa diselesaikan: mobil belum dikembalikan atau sudah selesai.');
             }
 
+            if ($locked->handover?->guaranteeHeld()) {
+                $this->refuse('Jaminan pelanggan ('.$locked->handover->guaranteeLabel().') belum dikembalikan. Kembalikan dulu, lalu selesaikan.');
+            }
+
             if (PaymentService::summary($locked)['remaining'] > 0 || PaymentService::hasPending($locked)) {
                 $this->refuse('Selesaikan dulu sisa tagihan dan bukti yang menunggu.');
             }
@@ -210,6 +231,35 @@ class RentalService
                 'changed_by' => $admin->id,
                 'old_status' => BookingStatus::Approved->value,
                 'new_status' => BookingStatus::Completed->value,
+            ]);
+        });
+    }
+
+    /** Jaminan dikembalikan ke pelanggan setelah mobil kembali dan biaya diselesaikan. */
+    public function returnGuarantee(Booking $booking, User $staff): void
+    {
+        DB::transaction(function () use ($booking, $staff) {
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $handover = $locked->handover;
+
+            if (! $handover?->guaranteeHeld()) {
+                $this->refuse('Tidak ada jaminan yang sedang ditahan.');
+            }
+
+            if (! $locked->rentalReturn()->exists()) {
+                $this->refuse('Jaminan baru bisa dikembalikan setelah mobil kembali.');
+            }
+
+            if (PaymentService::summary($locked)['remaining'] > 0) {
+                $this->refuse('Masih ada sisa tagihan. Selesaikan dulu sebelum jaminan dikembalikan.');
+            }
+
+            $handover->update(['guarantee_returned_at' => now(), 'guarantee_returned_by' => $staff->id]);
+            $locked->statusHistories()->create([
+                'changed_by' => $staff->id,
+                'old_status' => $locked->booking_status->value,
+                'new_status' => $locked->booking_status->value,
+                'description' => 'Jaminan dikembalikan: '.$handover->guaranteeLabel(),
             ]);
         });
     }

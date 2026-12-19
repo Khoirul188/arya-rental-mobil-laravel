@@ -6,7 +6,12 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingDocument;
+use App\Http\Requests\Admin\AdminBookingRequest;
+use App\Models\Car;
+use App\Enums\CarStatus;
 use App\Services\BookingService;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +44,49 @@ class BookingController extends Controller
             'status' => $status,
             'search' => $search,
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.bookings.create', [
+            'cars' => Car::where('status', CarStatus::Active)->orderBy('name')->get(),
+            'sources' => AdminBookingRequest::SOURCES,
+        ]);
+    }
+
+    /** Pemesanan atas nama pelanggan yang datang langsung atau menghubungi lewat WhatsApp/telepon. */
+    public function store(AdminBookingRequest $request, BookingService $bookings): RedirectResponse
+    {
+        $data = $request->validated();
+        $car = Car::findOrFail($data['car_id']);
+        $source = AdminBookingRequest::SOURCES[$data['source']];
+
+        $booking = $bookings->create($car, $data, $request->user(), 'Dibuat oleh '.$request->user()->name.': '.$source);
+
+        if (! $request->boolean('approve_now')) {
+            return redirect()->route('admin.bookings.show', $booking)->with('status', 'Pemesanan dibuat dengan status menunggu. Periksa lalu setujui.');
+        }
+
+        try {
+            $bookings->approve($booking, $request->user());
+        } catch (ValidationException $error) {
+            return redirect()->route('admin.bookings.show', $booking)
+                ->with('status', 'Pemesanan dibuat, tetapi belum bisa disetujui: '.collect($error->errors())->flatten()->first());
+        }
+
+        return redirect()->route('admin.bookings.show', $booking)->with('status', 'Pemesanan dibuat dan disetujui. Beri tahu pelanggan lewat WhatsApp.');
+    }
+
+    public function extend(Request $request, Booking $booking, BookingService $bookings): RedirectResponse
+    {
+        $data = $request->validate(
+            ['new_end_at' => ['required', 'date_format:Y-m-d\TH:i']],
+            ['new_end_at.required' => 'Isi jadwal selesai yang baru.', 'new_end_at.date_format' => 'Format jadwal selesai tidak valid.'],
+        );
+
+        $updated = $bookings->extend($booking, $request->user(), Carbon::createFromFormat('Y-m-d\TH:i', $data['new_end_at']));
+
+        return back()->with('status', 'Sewa diperpanjang sampai '.$updated->end_at->format('d/m/Y H:i').'. Total baru Rp'.number_format($updated->total_price, 0, ',', '.').'. Beri tahu pelanggan tentang tambahan tagihannya.');
     }
 
     public function show(Booking $booking): View

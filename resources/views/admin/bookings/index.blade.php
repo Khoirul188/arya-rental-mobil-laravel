@@ -2,6 +2,9 @@
   <div class="page">
     <header class="page-head">
       <div><h1>Pemesanan</h1><p>Periksa pengajuan, lalu setujui atau tolak.</p></div>
+      @can('bookings.approve')
+        <a class="btn" href="{{ route('admin.bookings.create') }}">+ Pemesanan Baru</a>
+      @endcan
     </header>
 
     <div class="panel">

@@ -35,13 +35,13 @@ class BookingService
      *
      * @param  array<string, mixed>  $data  hasil validasi StoreBookingRequest
      */
-    public function create(Car $car, array $data): Booking
+    public function create(Car $car, array $data, ?User $actor = null, ?string $note = null): Booking
     {
         app(PaymentService::class)->expireOverdue();
         $stored = [];
 
         try {
-            return DB::transaction(function () use ($car, $data, &$stored) {
+            return DB::transaction(function () use ($car, $data, $actor, $note, &$stored) {
                 // Baris mobil dikunci agar pengecekan jadwal tidak balapan dengan persetujuan Admin.
                 $car = Car::whereKey($car->id)->lockForUpdate()->firstOrFail();
                 $start = Carbon::parse($data['start_at']);
@@ -85,7 +85,7 @@ class BookingService
                     'booking_status' => BookingStatus::Pending,
                 ]);
 
-                $this->log($booking, null, BookingStatus::Pending, null, 'Pengajuan dari website');
+                $this->log($booking, null, BookingStatus::Pending, $actor, $note ?? 'Pengajuan dari website');
 
                 // Disimpan di disk privat (storage/app/private), tidak bisa dibuka lewat URL publik.
                 foreach (array_keys(BookingDocument::REQUIRED) as $document) {
@@ -144,6 +144,75 @@ class BookingService
             $booking->approved_by = $admin->id;
             $booking->approved_at = now();
             $booking->payment_due_at = PaymentService::dueAt($booking);
+        });
+    }
+
+    /**
+     * Memperpanjang sewa yang sedang berjalan. Harga dihitung ulang dari tarif yang
+     * sudah tersimpan di pemesanan, jadi perubahan tarif mobil tidak ikut berpengaruh.
+     */
+    public function extend(Booking $booking, User $admin, Carbon $newEnd): Booking
+    {
+        // Urutan kunci: mobil, sopir, lalu booking (sama seperti penugasan sopir).
+        $driverId = $booking->driverAssignments()->whereIn('task_status', DriverService::ACTIVE)->value('driver_id');
+
+        return DB::transaction(function () use ($booking, $admin, $newEnd, $driverId) {
+            $car = Car::withTrashed()->whereKey($booking->car_id)->lockForUpdate()->firstOrFail();
+
+            if ($driverId) {
+                User::whereKey($driverId)->lockForUpdate()->first();
+            }
+
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $old = $locked->end_at->copy();
+
+            if ($locked->booking_status !== BookingStatus::Approved || $locked->rentalReturn()->exists()) {
+                $this->refuse('Hanya pemesanan disetujui yang belum dikembalikan yang bisa diperpanjang.');
+            }
+
+            if ($newEnd->lte($old)) {
+                $this->refuse('Jadwal selesai baru harus lebih akhir dari jadwal sekarang ('.$old->format('d/m/Y H:i').').');
+            }
+
+            if ($newEnd->gt($locked->start_at->copy()->addDays(90))) {
+                $this->refuse('Lama sewa maksimal 90 hari.');
+            }
+
+            // Sudah telat lewat toleransi: catat pengembalian saja, denda dihitung otomatis.
+            if ($locked->handover()->exists() && now()->gt($old->copy()->addMinutes(RentalService::toleranceMinutes()))) {
+                $this->refuse('Sewa sudah melewati jadwal selesai. Catat pengembalian agar denda terlambat dihitung.');
+            }
+
+            if ($car->trashed() || $car->status !== CarStatus::Active) {
+                $this->refuse('Mobil sedang tidak aktif, jadi sewa tidak bisa diperpanjang.');
+            }
+
+            if (! $car->isAvailableBetween($locked->start_at, $newEnd, $locked->id)) {
+                $this->refuse('Mobil sudah dipesan atau dijadwalkan perawatan setelah '.$old->format('d/m/Y H:i').'. Sewa tidak bisa diperpanjang sampai '.$newEnd->format('d/m/Y H:i').'.');
+            }
+
+            if ($driverId) {
+                $probe = $locked->replicate();
+                $probe->id = $locked->id;
+                $probe->end_at = $newEnd;
+
+                if (! DriverService::available($probe)->contains('id', $driverId)) {
+                    $this->refuse('Sopir yang ditugaskan tidak tersedia sampai jadwal baru (bentrok atau SIM habis). Ganti sopir dulu.');
+                }
+            }
+
+            $days = self::days($locked->start_at, $newEnd);
+            $before = (int) $locked->total_price;
+            $locked->end_at = $newEnd;
+            $locked->total_days = $days;
+            $locked->driver_fee_total = (int) $locked->driver_fee_per_day * $days;
+            $locked->total_price = max(0, ((int) $locked->price_per_day + (int) $locked->driver_fee_per_day) * $days - (int) $locked->discount_amount);
+            $locked->save();
+
+            $this->log($locked, BookingStatus::Approved, BookingStatus::Approved, $admin,
+                'Diperpanjang dari '.$old->format('d/m/Y H:i').' ke '.$newEnd->format('d/m/Y H:i').' (tambah Rp'.number_format($locked->total_price - $before, 0, ',', '.').')');
+
+            return $locked;
         });
     }
 

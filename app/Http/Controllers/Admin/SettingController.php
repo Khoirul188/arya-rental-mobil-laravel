@@ -22,6 +22,7 @@ class SettingController extends Controller
             'dueHours' => PaymentService::dueHours(),
             'tolerance' => RentalService::toleranceMinutes(),
             'latePercent' => RentalService::latePercent(),
+            'guarantee' => RentalService::guaranteeRequired(),
             'requirement' => RentalService::handoverRequirement(),
             'policy' => collect(\App\Support\RentalPolicy::DEFAULTS)->map(fn ($v, $k) => \App\Support\RentalPolicy::get($k))->all(),
         ]);
@@ -35,6 +36,7 @@ class SettingController extends Controller
             'dp_percent' => ['required', 'integer', 'between:1,100'],
             'payment_due_hours' => ['required', 'integer', 'between:1,168'],
             'handover_requirement' => ['required', 'in:full,dp'],
+            'guarantee_required' => ['required', 'in:0,1'],
             'late_tolerance_minutes' => ['required', 'integer', 'between:0,1440'],
             'late_fee_percent' => ['required', 'integer', 'between:0,100'],
             'min_lead_minutes' => ['required', 'integer', 'between:0,1440'],

@@ -88,6 +88,20 @@
       @include('admin.bookings.rental')
     @endif
 
+    @can('bookings.approve')
+      @if ($approved && ! $booking->rentalReturn)
+        <section class="panel">
+          <div class="panel-head"><h2>Perpanjang Sewa</h2><span class="muted">Selesai sekarang {{ $booking->end_at->format('d/m/Y H:i') }}</span></div>
+          <form class="form record" method="POST" action="{{ route('admin.bookings.extend', $booking) }}" data-confirm="Perpanjang sewa {{ $booking->booking_code }}? Total tagihan akan dihitung ulang.">
+            @csrf
+            <label>Jadwal selesai baru<input type="datetime-local" name="new_end_at" value="{{ old('new_end_at', $booking->end_at->copy()->addDay()->format('Y-m-d\TH:i')) }}" required></label>
+            <div class="full"><button class="btn">Perpanjang</button></div>
+            <p class="full muted">Harga memakai tarif yang tersimpan di pemesanan ini. Mobil dan sopir dicek ulang. Tidak bisa jika mobil sudah dipesan orang lain sesudahnya, atau sewa sudah lewat toleransi terlambat.</p>
+          </form>
+        </section>
+      @endif
+    @endcan
+
     @if ($approved || $booking->payments->isNotEmpty())
       @include('admin.bookings.payments')
     @endif

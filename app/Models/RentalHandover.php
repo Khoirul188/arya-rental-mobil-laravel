@@ -19,13 +19,40 @@ class RentalHandover extends Model
         'handover_photo',
         'customer_signature',
         'notes',
+        'guarantee_type',
+        'guarantee_value',
+        'guarantee_note',
+        'guarantee_returned_at',
+        'guarantee_returned_by',
+    ];
+
+    public const GUARANTEES = [
+        'cash' => 'Uang tunai',
+        'motorcycle' => 'Sepeda motor',
+        'id_card' => 'Kartu identitas tambahan',
+        'other' => 'Lainnya',
     ];
 
     protected function casts(): array
     {
         return [
             'handover_date' => 'datetime',
+            'guarantee_returned_at' => 'datetime',
         ];
+    }
+
+    /** Jaminan ada dan belum dikembalikan ke pelanggan. */
+    public function guaranteeHeld(): bool
+    {
+        return $this->guarantee_type !== 'none' && $this->guarantee_returned_at === null;
+    }
+
+    public function guaranteeLabel(): string
+    {
+        $label = self::GUARANTEES[$this->guarantee_type] ?? 'Tanpa jaminan';
+
+        return $label.($this->guarantee_value ? ' Rp'.number_format($this->guarantee_value, 0, ',', '.') : '')
+            .($this->guarantee_note ? ' ('.$this->guarantee_note.')' : '');
     }
 
     public function booking(): BelongsTo

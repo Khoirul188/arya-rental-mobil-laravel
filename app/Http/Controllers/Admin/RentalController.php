@@ -41,7 +41,22 @@ class RentalController extends Controller
     {
         $data = $request->validate($this->common('handover_date') + [
             'documents_checked' => $booking->rental_type->value === 'self_drive' ? ['accepted'] : ['nullable'],
+            'guarantee_type' => ['nullable', 'in:none,'.implode(',', array_keys(\App\Models\RentalHandover::GUARANTEES))],
+            'guarantee_value' => ['nullable', 'integer', 'min:1', 'max:1000000000'],
+            'guarantee_note' => ['nullable', 'string', 'max:200'],
         ], $this->messages());
+
+        $type = $data['guarantee_type'] ?? 'none';
+
+        if ($booking->rental_type === RentalType::SelfDrive) {
+            if ($type === 'cash' && empty($data['guarantee_value'])) {
+                return back()->withInput()->withErrors(['guarantee_value' => 'Isi nominal uang jaminan.']);
+            }
+
+            if (! in_array($type, ['none', 'cash'], true) && blank($data['guarantee_note'] ?? null)) {
+                return back()->withInput()->withErrors(['guarantee_note' => 'Tulis keterangan jaminan, misalnya plat nomor motor atau jenis kartunya.']);
+            }
+        }
 
         $this->rentals->handover($booking, $request->user(), $data, $data['photo']);
 
@@ -81,6 +96,13 @@ class RentalController extends Controller
         $this->rentals->complete($booking, $request->user());
 
         return back()->with('status', 'Pemesanan selesai.');
+    }
+
+    public function returnGuarantee(Request $request, Booking $booking): RedirectResponse
+    {
+        $this->rentals->returnGuarantee($booking, $request->user());
+
+        return back()->with('status', 'Jaminan dikembalikan ke pelanggan.');
     }
 
     public function photo(Booking $booking, string $kind): StreamedResponse
