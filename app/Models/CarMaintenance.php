@@ -28,6 +28,23 @@ class CarMaintenance extends Model
         ];
     }
 
+    public const STATUSES = [
+        'scheduled' => 'Dijadwalkan',
+        'in_progress' => 'Sedang dikerjakan',
+        'completed' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
+    ];
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, ['scheduled', 'in_progress'], true);
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+
     public function car(): BelongsTo
     {
         return $this->belongsTo(Car::class);

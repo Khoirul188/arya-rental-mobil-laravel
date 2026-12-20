@@ -31,7 +31,7 @@
              href="https://wa.me/{{ \App\Support\Phone::international($booking->customer->phone) }}?text={{ rawurlencode($message) }}">Hubungi via WhatsApp</a>
         </div>
         <dl>
-          <dt>Nama</dt><dd>{{ $booking->customer->name }}</dd>
+          <dt>Nama</dt><dd>{{ $booking->customer->name }}@can('customers.view') <a class="link" href="{{ route('admin.customers.show', $booking->customer) }}">(riwayat)</a>@endcan</dd>
           <dt>WhatsApp</dt><dd>{{ $booking->customer->phone }}</dd>
           <dt>Alamat</dt><dd>{{ $booking->customer->address }}</dd>
         </dl>

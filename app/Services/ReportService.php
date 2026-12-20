@@ -118,6 +118,20 @@ class ReportService
             });
     }
 
+    /** Seluruh data laporan untuk ekspor PDF dan Excel (tanpa pagination). */
+    public function bundle(Period $period): array
+    {
+        return [
+            'period' => $period,
+            'totals' => $this->totals($period),
+            'categories' => $this->expensesByCategory($period),
+            'cars' => $this->cars($period),
+            'drivers' => $this->drivers($period),
+            'payments' => $this->payments($period)->with('booking.customer')->orderBy('verified_at')->orderBy('id')->get(),
+            'expenses' => Expense::with('car')->whereBetween('expense_date', $this->dates($period))->orderBy('expense_date')->orderBy('id')->get(),
+        ];
+    }
+
     /** Kondisi saat ini, tidak tergantung periode. */
     public function now(): array
     {

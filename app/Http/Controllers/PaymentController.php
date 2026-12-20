@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,17 @@ class PaymentController extends Controller
         abort_if(PaymentService::summary($booking)['paid'] === 0, 404);
 
         return $this->private('receipt', ['booking' => $booking, 'summary' => PaymentService::summary($booking)]);
+    }
+
+    /** Invoice PDF untuk pelanggan, hanya setelah pemesanan disetujui. */
+    public function invoice(string $token)
+    {
+        $booking = $this->booking($token);
+        abort_unless(in_array($booking->booking_status, [BookingStatus::Approved, BookingStatus::Completed], true), 404);
+        $booking->load('rentalReturn');
+
+        return \App\Support\Pdf::download('pdf.invoice', ['booking' => $booking, 'summary' => PaymentService::summary($booking), 'site' => PublicController::site()], 'invoice-'.$booking->booking_code.'.pdf')
+            ->withHeaders(['Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 
     private function booking(string $token): Booking

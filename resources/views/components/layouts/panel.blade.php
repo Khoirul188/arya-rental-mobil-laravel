@@ -44,6 +44,9 @@
         @can('bookings.view')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.schedule')]) href="{{ route('admin.schedule') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 9v12"/></svg> Jadwal</a>
         @endcan
+        @can('customers.view')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.customers.*')]) href="{{ route('admin.customers.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg> Pelanggan</a>
+        @endcan
         @can('payments.verify')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.payments.*')]) href="{{ route('admin.payments.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pembayaran
           @if ($unchecked = \App\Models\Payment::where('payment_status', \App\Enums\PaymentStatus::Pending)->count())

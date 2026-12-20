@@ -13,6 +13,7 @@ class Expense extends Model
 
     protected $fillable = [
         'car_id',
+        'maintenance_id',
         'category',
         'description',
         'amount',

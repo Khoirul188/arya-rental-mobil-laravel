@@ -1,9 +1,12 @@
 <section class="panel" id="pembayaran">
   <div class="panel-head">
     <h2>Pembayaran</h2>
-    @if ($summary['paid'] > 0)
-      <a class="btn small ghost" href="{{ route('admin.bookings.receipt', $booking) }}" target="_blank" rel="noopener">Kuitansi</a>
-    @endif
+    <span>
+      <a class="btn small ghost" href="{{ route('admin.bookings.invoice', $booking) }}">Invoice PDF</a>
+      @if ($summary['paid'] > 0)
+        <a class="btn small ghost" href="{{ route('admin.bookings.receipt', $booking) }}" target="_blank" rel="noopener">Kuitansi</a>
+      @endif
+    </span>
   </div>
 
   <dl class="money">

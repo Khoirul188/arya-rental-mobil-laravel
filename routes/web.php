@@ -8,6 +8,7 @@ use App\Http\Controllers\Owner;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\Staff;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,7 @@ Route::controller(PaymentController::class)->prefix('pembayaran/{token}')->group
     Route::get('/', 'show')->middleware('throttle:60,1')->name('booking.payment');
     Route::post('/', 'store')->middleware('throttle:5,1')->name('booking.payment.store');
     Route::get('/kuitansi', 'receipt')->middleware('throttle:60,1')->name('booking.receipt');
+    Route::get('/invoice', 'invoice')->middleware('throttle:30,1')->name('booking.invoice');
 });
 
 // Route login dan logout sudah didaftarkan oleh Fortify.
@@ -77,6 +79,13 @@ Route::middleware(['auth', 'active'])->group(function () {
                 ->names('cars');
             Route::post('mobil/{car}/pulihkan', [Admin\CarController::class, 'restore'])->name('cars.restore');
 
+            // Riwayat perawatan (CAR-06)
+            Route::scopeBindings()->controller(Admin\MaintenanceController::class)->prefix('mobil/{car}/perawatan')->name('cars.maintenance.')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::post('/{maintenance}/selesai', 'finish')->name('finish');
+                Route::post('/{maintenance}/batal', 'cancel')->name('cancel');
+            });
+
             // scopeBindings: foto harus milik mobil yang ada di URL.
             Route::scopeBindings()->controller(Admin\CarImageController::class)->group(function () {
                 Route::post('mobil/{car}/foto', 'store')->name('cars.images.store');
@@ -117,6 +126,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('pemesanan/{booking}/pembayaran', 'store')->middleware('permission:payments.record')->name('bookings.payments.store');
             Route::post('pemesanan/{booking}/refund', 'refund')->middleware('permission:payments.verify')->name('bookings.payments.refund');
             Route::get('pemesanan/{booking}/kuitansi', 'receipt')->middleware('permission:bookings.view')->name('bookings.receipt');
+            Route::get('pemesanan/{booking}/invoice', 'invoice')->middleware('permission:bookings.view')->name('bookings.invoice');
         });
 
         // Serah terima dan pengembalian (tahap 8)
@@ -129,6 +139,12 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::post('pemesanan/{booking}/selesai', 'complete')->name('bookings.complete');
                 Route::post('pemesanan/{booking}/jaminan-kembali', 'returnGuarantee')->name('bookings.guarantee');
             });
+        });
+
+        // Pelanggan dan riwayat sewanya (CUST-02)
+        Route::controller(Admin\CustomerController::class)->middleware('permission:customers.view')->prefix('pelanggan')->name('customers.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{customer}', 'show')->name('show');
         });
 
         Route::get('jadwal', [Admin\ScheduleController::class, 'index'])->middleware('permission:bookings.view')->name('schedule');
@@ -160,5 +176,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     // Laporan dipakai Pemilik dan Admin (tahap 10).
-    Route::get('/laporan', ReportController::class)->middleware(['role:owner|admin', 'permission:reports.view'])->name('reports');
+    Route::middleware(['role:owner|admin', 'permission:reports.view'])->group(function () {
+        Route::get('/laporan', ReportController::class)->name('reports');
+        Route::get('/laporan/pdf', [ReportExportController::class, 'pdf'])->name('reports.pdf');
+        Route::get('/laporan/excel', [ReportExportController::class, 'excel'])->name('reports.excel');
+    });
 });

@@ -104,6 +104,8 @@
         </form>
       </section>
 
+      @include('admin.cars.maintenance')
+
       <section class="panel danger-zone">
         <div><h2>Hapus mobil</h2><p class="muted">Mobil disembunyikan, riwayat transaksi tetap ada, dan bisa dipulihkan.</p></div>
         <form method="POST" action="{{ route('admin.cars.destroy', $car) }}" data-confirm="Hapus mobil {{ $car->name }}?">

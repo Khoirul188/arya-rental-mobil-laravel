@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
@@ -105,6 +106,14 @@ class PaymentController extends Controller
         $booking->load(['car' => fn ($q) => $q->withTrashed(), 'customer', 'payments']);
 
         return view('receipt', ['booking' => $booking, 'summary' => PaymentService::summary($booking), 'site' => PublicController::site()]);
+    }
+
+    public function invoice(Booking $booking)
+    {
+        abort_unless(in_array($booking->booking_status, [BookingStatus::Approved, BookingStatus::Completed, BookingStatus::Cancelled], true), 404);
+        $booking->load(['car' => fn ($q) => $q->withTrashed(), 'customer', 'payments', 'rentalReturn']);
+
+        return \App\Support\Pdf::download('pdf.invoice', ['booking' => $booking, 'summary' => PaymentService::summary($booking), 'site' => PublicController::site()], 'invoice-'.$booking->booking_code.'.pdf');
     }
 
     /** @return array{amount:int, method:PaymentMethod, note:?string, proof:?UploadedFile} */

@@ -74,6 +74,9 @@
           @endif
 
           <div class="actions">
+            @if (in_array($booking->booking_status->value, ['approved', 'completed'], true))
+              <a class="btn" href="{{ route('booking.invoice', $booking->access_token) }}" rel="noreferrer">Invoice PDF</a>
+            @endif
             @if ($summary['paid'] > 0)
               <a class="btn" href="{{ route('booking.receipt', $booking->access_token) }}" rel="noreferrer">Kuitansi</a>
             @endif

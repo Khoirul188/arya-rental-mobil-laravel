@@ -3,6 +3,11 @@
   <div class="page">
     <header class="page-head">
       <div><h1>Laporan</h1><p>{{ $period->label() }}</p></div>
+      <div class="no-print">
+        @php $range = ['dari' => $period->from->format('Y-m-d'), 'sampai' => $period->to->format('Y-m-d')]; @endphp
+        <a class="btn small" href="{{ route('reports.pdf', $range) }}">Unduh PDF</a>
+        <a class="btn small ghost" href="{{ route('reports.excel', $range) }}">Unduh Excel</a>
+      </div>
     </header>
 
     @include('reports.period', ['action' => route('reports')])
