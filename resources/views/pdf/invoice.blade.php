@@ -10,6 +10,9 @@
 @endphp
 <table class="head">
   <tr>
+    <td style="width:64px;padding-right:14px">
+      @if ($logo = \App\Support\Pdf::logo())<img src="{{ $logo }}" width="64" height="56" alt="">@endif
+    </td>
     <td>
       <h1>{{ $site['name'] }}</h1>
       <div>{{ $site['address'] }}</div>

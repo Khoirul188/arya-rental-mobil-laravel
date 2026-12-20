@@ -2,9 +2,14 @@
 @section('title', 'Laporan '.$period->label())
 @section('content')
 @php $rupiah = fn ($n) => ($n < 0 ? '-' : '').'Rp'.number_format(abs($n), 0, ',', '.'); @endphp
-<h1>{{ $site['name'] }}</h1>
-<div style="font-size:14px;font-weight:bold">Laporan {{ $period->label() }}</div>
-<div class="muted small">Dibuat {{ now()->format('d/m/Y H:i') }}. Pendapatan = pembayaran terverifikasi (menurut tanggal verifikasi) dikurangi refund.</div>
+<table class="head"><tr>
+  <td style="width:64px;padding-right:14px">@if ($logo = \App\Support\Pdf::logo())<img src="{{ $logo }}" width="64" height="56" alt="">@endif</td>
+  <td>
+    <h1>{{ $site['name'] }}</h1>
+    <div style="font-size:14px;font-weight:bold;margin-top:3px">Laporan {{ $period->label() }}</div>
+    <div class="muted small">Dibuat {{ now()->format('d/m/Y H:i') }}. Pendapatan = pembayaran terverifikasi (menurut tanggal verifikasi) dikurangi refund.</div>
+  </td>
+</tr></table>
 
 <h2>Ringkasan</h2>
 <table>

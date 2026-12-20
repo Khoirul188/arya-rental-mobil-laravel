@@ -13,6 +13,8 @@
     body{margin:0;padding:24px 16px;font:14px/1.6 system-ui,sans-serif;color:#222}
     main{max-width:640px;margin:0 auto}
     h1{font-size:1.25rem;margin:0;color:#ff4e01}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand img{flex:none}
     table{width:100%;border-collapse:collapse;margin:16px 0}
     th,td{text-align:left;padding:8px 0;border-bottom:1px solid #ddd;vertical-align:top}
     td:last-child,th:last-child{text-align:right}
@@ -22,8 +24,13 @@
 </head>
 <body>
   <main>
-    <h1>{{ $site['business_name'] ?? 'Arya Rental' }}</h1>
-    <div>{{ $site['address'] ?? '' }}</div>
+    <div class="brand">
+      <img src="{{ asset('images/logo-arya-rental.svg') }}" width="64" height="56" alt="Logo {{ $site['name'] ?? 'Arya Rental' }}">
+      <div>
+        <h1>{{ $site['name'] ?? 'Arya Rental' }}</h1>
+        <div>{{ $site['address'] ?? '' }}</div>
+      </div>
+    </div>
     <h2>Kuitansi {{ $booking->booking_code }}</h2>
     <p>Diterima dari <b>{{ $booking->customer->name }}</b><br>
       Sewa {{ $booking->car->name }} ({{ $booking->rental_type->label() }}), {{ $booking->start_at->format('d/m/Y H:i') }} sampai {{ $booking->end_at->format('d/m/Y H:i') }}<br>

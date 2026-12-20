@@ -15,6 +15,14 @@ class Pdf
         return class_exists(Dompdf::class);
     }
 
+    /** Logo (versi ukuran tetap, tanpa CSS agar terbaca dompdf) sebagai data URI agar dompdf tidak perlu membuka berkas atau alamat luar. */
+    public static function logo(): ?string
+    {
+        $path = public_path('images/logo-arya-rental-pdf.svg');
+
+        return is_file($path) ? 'data:image/svg+xml;base64,'.base64_encode(file_get_contents($path)) : null;
+    }
+
     public static function download(string $view, array $data, string $filename, string $orientation = 'portrait'): Response
     {
         if (! self::available()) {
