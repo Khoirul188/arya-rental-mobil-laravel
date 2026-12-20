@@ -43,7 +43,11 @@ class PaymentController extends Controller
             'proof.uploaded' => 'Bukti gagal diunggah. Coba berkas yang lebih kecil.',
         ]);
 
-        $payments->submitProof($booking, $data['type'], $data['proof']);
+        $payment = $payments->submitProof($booking, $data['type'], $data['proof']);
+
+        \App\Support\Notice::toPermission('payments.verify', 'Bukti pembayaran baru '.$booking->booking_code,
+            $payment->payment_type->label().' Rp'.number_format((int) $payment->amount, 0, ',', '.').' menunggu verifikasi.',
+            route('admin.payments.index'));
 
         return redirect()->route('booking.payment', $token)->with('sent', true);
     }

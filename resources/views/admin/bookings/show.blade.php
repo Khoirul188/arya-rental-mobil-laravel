@@ -51,6 +51,9 @@
           @if ($booking->driver_fee_total > 0)
             <dt>Sopir</dt><dd>{{ $booking->total_days }} hari &times; {{ $rupiah($booking->driver_fee_per_day) }}</dd>
           @endif
+          @if ($booking->discount_amount > 0)
+            <dt>Promo</dt><dd>{{ $booking->promo_code ?: 'Diskon' }}: -{{ $rupiah($booking->discount_amount) }}</dd>
+          @endif
           <dt>Total</dt><dd><b>{{ $rupiah($booking->total_price) }}</b></dd>
         </dl>
       </section>

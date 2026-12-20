@@ -64,6 +64,13 @@
         <a @class(['nav-link', 'active' => request()->routeIs('admin.users.*')]) href="{{ route('admin.users.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg> Pengguna</a>
         @endcan
         @can('settings.manage')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.promos.*')]) href="{{ route('admin.promos.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><path d="m9 9 6 6M9.5 9.5h.01M14.5 14.5h.01"/></svg> Promo</a>
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.testimonials.*')]) href="{{ route('admin.testimonials.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Testimoni</a>
+        @endcan
+        @can('activity-logs.view')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.activity.*')]) href="{{ route('admin.activity.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg> Log Aktivitas</a>
+        @endcan
+        @can('settings.manage')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.settings.*')]) href="{{ route('admin.settings.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg> Pengaturan</a>
         @endcan
         @elserole('driver')
@@ -87,6 +94,10 @@
     </aside>
 
     <div class="content">
+      <div class="topbar">
+        @php $unread = auth()->user()->unreadNotifications()->count(); @endphp
+        <a class="bell" href="{{ route('notifications.index') }}" aria-label="Pemberitahuan{{ $unread ? ', '.$unread.' belum dibaca' : '' }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Pemberitahuan @if ($unread)<b>{{ $unread }}</b>@endif</a>
+      </div>
       @if (session('status'))
         <p class="alert ok" role="status">{{ session('status') }}</p>
       @endif

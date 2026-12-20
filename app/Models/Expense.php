@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Enums\ExpenseCategory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Expense extends Model
 {
-    use SoftDeletes;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'car_id',
@@ -38,5 +39,20 @@ class Expense extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function activityGroup(): string
+    {
+        return 'expense';
+    }
+
+    public function activityName(): string
+    {
+        return 'pengeluaran';
+    }
+
+    public function activityTitle(): string
+    {
+        return $this->description.' (Rp'.number_format((int) $this->amount, 0, ',', '.').')';
     }
 }

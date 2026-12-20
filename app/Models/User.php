@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable;
 
     protected $fillable = [
         'name',
@@ -49,5 +50,20 @@ class User extends Authenticatable
     public function driverAssignments(): HasMany
     {
         return $this->hasMany(DriverAssignment::class, 'driver_id');
+    }
+
+    public function activityGroup(): string
+    {
+        return 'user';
+    }
+
+    public function activityName(): string
+    {
+        return 'pengguna';
+    }
+
+    public function activityTitle(): string
+    {
+        return $this->name.' ('.$this->email.')';
     }
 }

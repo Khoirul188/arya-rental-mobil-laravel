@@ -279,6 +279,8 @@ class PaymentService
                     'new_status' => BookingStatus::Expired->value,
                     'description' => 'Lewat batas pembayaran',
                 ]);
+                \App\Support\Notice::toPermission('bookings.approve', 'Pemesanan kedaluwarsa '.$booking->booking_code,
+                    'Belum dibayar sampai batas waktu, jadwal mobil dibebaskan.', route('admin.bookings.show', $booking));
 
                 return 1;
             });

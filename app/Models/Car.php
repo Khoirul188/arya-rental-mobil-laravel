@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Enums\BookingStatus;
 use App\Enums\CarStatus;
 use Carbon\CarbonInterface;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Car extends Model
 {
-    use SoftDeletes;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'category_id',
@@ -90,5 +91,20 @@ class Car extends Model
     public function isAvailableBetween(CarbonInterface $start, CarbonInterface $end, ?int $exceptBookingId = null): bool
     {
         return static::withTrashed()->whereKey($this->id)->availableBetween($start, $end, $exceptBookingId)->exists();
+    }
+
+    public function activityGroup(): string
+    {
+        return 'car';
+    }
+
+    public function activityName(): string
+    {
+        return 'mobil';
+    }
+
+    public function activityTitle(): string
+    {
+        return $this->name.' ('.$this->license_plate.')';
     }
 }

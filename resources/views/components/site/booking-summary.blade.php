@@ -9,5 +9,8 @@
   @if ($booking->driver_fee_total > 0)
     <div><span>Biaya Sopir</span><b>Rp{{ number_format($booking->driver_fee_total, 0, ',', '.') }}</b></div>
   @endif
+  @if ($booking->discount_amount > 0)
+    <div><span>Promo {{ $booking->promo_code }}</span><b>-Rp{{ number_format($booking->discount_amount, 0, ',', '.') }}</b></div>
+  @endif
   <div><span>Perkiraan Total</span><b>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</b></div>
 </div>

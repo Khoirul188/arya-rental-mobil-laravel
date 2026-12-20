@@ -34,6 +34,7 @@
       <label>Selesai<input type="datetime-local" name="end_at" value="{{ old('end_at', now()->addDay()->format('Y-m-d\TH:i')) }}" required></label>
       <label>Lokasi ambil / penjemputan<input name="pickup_location" value="{{ old('pickup_location', 'Garasi') }}" maxlength="255" required></label>
       <label>Lokasi kembali / tujuan<input name="return_location" value="{{ old('return_location', 'Garasi') }}" maxlength="255" required></label>
+      <label class="full">Kode promo (opsional)<input name="promo_code" value="{{ old('promo_code') }}" maxlength="30" autocomplete="off" style="text-transform:uppercase"></label>
       <label>Foto KTP (wajib untuk lepas kunci)<input type="file" name="ktp" accept="image/jpeg,image/png,image/webp" data-shrink></label>
       <label>Foto SIM (wajib untuk lepas kunci)<input type="file" name="sim" accept="image/jpeg,image/png,image/webp" data-shrink></label>
       <label class="full tick"><input type="checkbox" name="approve_now" value="1" @checked(old('approve_now', true))> Langsung setujui (pelanggan sudah sepakat). Dokumen dianggap sudah diperiksa.</label>

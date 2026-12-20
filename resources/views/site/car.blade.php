@@ -87,6 +87,11 @@
               <label for="ord-return" data-lbl="Lokasi Kembali|Lokasi Tujuan">Lokasi Kembali</label>
               <input id="ord-return" name="return_location" type="text" value="{{ old('return_location') }}" maxlength="255" placeholder="Garasi / alamat pengembalian" data-ph="Garasi / alamat pengembalian|Alamat atau kota tujuan" required>
             </div>
+            <div class="form-group full promo-field">
+              <label for="ord-promo">Kode Promo (opsional)</label>
+              <input id="ord-promo" name="promo_code" type="text" value="{{ old('promo_code') }}" maxlength="30" placeholder="Punya kode promo?" autocomplete="off" style="text-transform:uppercase">
+              <span class="hint">Potongan dihitung dari tarif mobil saat pengajuan dikirim.</span>
+            </div>
             @php $selfDrive = old('rental_type', request('layanan')) !== 'with_driver'; @endphp
             <div class="doc-fields full" id="ord-docs" @if (! $selfDrive) hidden @endif>
               @foreach (\App\Models\BookingDocument::REQUIRED as $type => $label)

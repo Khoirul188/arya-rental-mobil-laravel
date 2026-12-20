@@ -1815,3 +1815,16 @@
 .pay-history{list-style:none;padding:12px 0 0;margin:16px 0;border-top:1px solid #f3d9cc;display:grid;gap:10px;font-size:.83rem}
 .pay-history b,.pay-history span{display:block;overflow-wrap:anywhere}
 .pay-history b{color:var(--black)}
+
+/* Promo di landing page (WEB-01) dan bintang testimoni (WEB-02) */
+.promo-section{padding:70px 0;background:#fff}
+.promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:34px}
+.promo-card{border:1px solid #f3d9cc;border-radius:10px;background:var(--field);padding:24px;display:grid;gap:10px;align-content:start}
+.promo-card .off{font-family:var(--display);font-size:1.15rem;color:var(--orange)}
+.promo-card h3{margin:0;color:var(--black);font-size:1rem}
+.promo-card p{margin:0;font-size:.85rem}
+.promo-card .code{display:inline-block;justify-self:start;border:1px dashed var(--orange);border-radius:5px;padding:6px 12px;color:var(--black);letter-spacing:.08em;user-select:all}
+.promo-card small{color:var(--muted)}
+.stars{color:var(--orange);letter-spacing:2px}
+.stars .off{color:#e2d6cf}
+.promo-field .hint{font-size:.72rem;color:var(--muted)}

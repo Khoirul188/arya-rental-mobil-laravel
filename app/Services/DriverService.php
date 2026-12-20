@@ -66,24 +66,32 @@ class DriverService
             // Riwayat lama disimpan; hanya satu penugasan yang aktif.
             $locked->driverAssignments()->whereIn('task_status', self::ACTIVE)->update(['task_status' => AssignmentStatus::Cancelled]);
 
-            return $locked->driverAssignments()->create([
+            $assignment = $locked->driverAssignments()->create([
                 'driver_id' => $driverId,
                 'assigned_by' => $admin->id,
                 'assigned_at' => now(),
                 'task_status' => AssignmentStatus::Assigned,
                 'notes' => $notes,
             ]);
+
+            \App\Support\Notice::toUser($driverId, 'Tugas baru '.$locked->booking_code,
+                $locked->car->name.', '.$locked->start_at->format('d/m/Y H:i').' - '.$locked->end_at->format('d/m/Y H:i').'. Terima atau tolak tugas ini.',
+                route('driver.dashboard'));
+
+            return $assignment;
         });
     }
 
     public function accept(DriverAssignment $assignment): void
     {
         $this->move($assignment, AssignmentStatus::Assigned, AssignmentStatus::Accepted);
+        $this->tellAdmins($assignment, 'Tugas diterima', 'menerima tugas');
     }
 
     public function reject(DriverAssignment $assignment, string $reason): void
     {
         $this->move($assignment, AssignmentStatus::Assigned, AssignmentStatus::Rejected, ['notes' => 'Alasan sopir: '.$reason]);
+        $this->tellAdmins($assignment, 'Tugas ditolak sopir', 'menolak tugas (alasan: '.$reason.'). Tugaskan sopir lain');
     }
 
     public function start(DriverAssignment $assignment): void
@@ -109,6 +117,14 @@ class DriverService
         }
 
         $booking->driverAssignments()->whereIn('task_status', self::ACTIVE)->update(['task_status' => AssignmentStatus::Cancelled]);
+    }
+
+    private function tellAdmins(DriverAssignment $assignment, string $title, string $what): void
+    {
+        $booking = $assignment->booking()->with('car')->first();
+
+        \App\Support\Notice::toPermission('drivers.manage', $title.' '.$booking->booking_code,
+            $assignment->driver->name.' '.$what.' untuk '.$booking->car->name.'.', route('admin.bookings.show', $booking));
     }
 
     private function move(DriverAssignment $assignment, AssignmentStatus $from, AssignmentStatus $to, array $extra = [], ?callable $check = null): void

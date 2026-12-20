@@ -44,6 +44,7 @@ class StoreBookingRequest extends FormRequest
                     $fail('Lama sewa maksimal 90 hari. Hubungi kami untuk sewa lebih lama.');
                 }
             }],
+            'promo_code' => ['nullable', 'string', 'max:30'],
             'pickup_location' => ['required', 'string', 'max:255'],
             'return_location' => ['required', 'string', 'max:255'],
             // Hanya lepas kunci yang wajib KTP dan SIM. Selain itu berkasnya diabaikan.
@@ -84,7 +85,7 @@ class StoreBookingRequest extends FormRequest
             'name' => 'Nama', 'phone' => 'Nomor WhatsApp', 'address' => 'Alamat', 'rental_type' => 'Jenis layanan',
             'start_at' => 'Jadwal mulai', 'end_at' => 'Jadwal selesai',
             'pickup_location' => $driver ? 'Lokasi penjemputan' : 'Lokasi ambil', 'return_location' => $driver ? 'Lokasi tujuan' : 'Lokasi kembali',
-            'ktp' => 'Foto KTP', 'sim' => 'Foto SIM',
+            'ktp' => 'Foto KTP', 'sim' => 'Foto SIM', 'promo_code' => 'Kode promo',
         ];
     }
 }

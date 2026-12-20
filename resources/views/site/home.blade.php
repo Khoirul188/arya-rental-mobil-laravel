@@ -213,6 +213,28 @@
         </div>
       </section>
 
+      @if ($promos->isNotEmpty())
+      <section class="promo-section" id="promo">
+        <div class="wrap">
+          <div class="head reveal">
+            <p class="sub">Promo</p>
+            <h2>Penawaran yang sedang berlaku</h2>
+          </div>
+          <div class="promo-grid">
+            @foreach ($promos as $promo)
+              <article class="promo-card reveal">
+                <span class="off">{{ $promo->discountLabel() }}</span>
+                <h3>{{ $promo->title }}</h3>
+                @if ($promo->description)<p>{{ $promo->description }}</p>@endif
+                <span class="code" aria-label="Kode promo">{{ $promo->code }}</span>
+                <small>Berlaku sampai {{ $promo->ends_at->format('d/m/Y') }}. Masukkan kode saat memesan.</small>
+              </article>
+            @endforeach
+          </div>
+        </div>
+      </section>
+      @endif
+
       @if ($testimonials->isNotEmpty())
       <section class="testi">
         <div class="wrap">
@@ -224,7 +246,7 @@
           <div class="slider"><span class="mark" aria-hidden="true">&ldquo;</span>
             <div>
               @foreach ($testimonials as $testimonial)
-                <p class="slide" @if (! $loop->first) hidden @endif>{{ $testimonial->content }}<br><b>{{ $testimonial->customer_name }}</b></p>
+                <p class="slide" @if (! $loop->first) hidden @endif>{{ $testimonial->content }}<br><span class="stars" role="img" aria-label="{{ $testimonial->rating }} dari 5 bintang">{{ str_repeat('★', $testimonial->rating) }}<span class="off">{{ str_repeat('★', 5 - $testimonial->rating) }}</span></span><br><b>{{ $testimonial->customer_name }}</b></p>
               @endforeach
             </div><span class="mark" aria-hidden="true">&rdquo;</span>
           </div>

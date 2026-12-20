@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\BookingDocument;
 use App\Models\Car;
 use App\Models\Customer;
+use App\Models\Promo;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -59,6 +60,20 @@ class BookingService
                     ? (int) Setting::where('key', 'driver_fee_per_day')->value('value')
                     : 0;
 
+                // Diskon promo hanya untuk tarif mobil dan dihitung sekali saat pengajuan.
+                $promo = null;
+                $discount = 0;
+
+                if (filled($data['promo_code'] ?? null)) {
+                    $promo = Promo::findUsable($data['promo_code']);
+
+                    if (! $promo) {
+                        throw ValidationException::withMessages(['promo_code' => 'Kode promo tidak ditemukan atau sudah tidak berlaku.']);
+                    }
+
+                    $discount = $promo->discountFor((int) $car->price_per_day * $days);
+                }
+
                 // Data pelanggan lama tidak pernah ditimpa oleh isian form publik.
                 $customer = Customer::firstOrCreate([
                     'phone' => $data['phone'],
@@ -81,7 +96,10 @@ class BookingService
                     'price_per_day' => $car->price_per_day,
                     'driver_fee_per_day' => $driverFee,
                     'driver_fee_total' => $driverFee * $days,
-                    'total_price' => ($car->price_per_day + $driverFee) * $days,
+                    'discount_amount' => $discount,
+                    'promo_id' => $promo?->id,
+                    'promo_code' => $promo?->code,
+                    'total_price' => ($car->price_per_day + $driverFee) * $days - $discount,
                     'booking_status' => BookingStatus::Pending,
                 ]);
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Driver;
 use App\Http\Controllers\Owner;
 use App\Http\Controllers\PaymentController;
@@ -39,6 +40,13 @@ Route::controller(PaymentController::class)->prefix('pembayaran/{token}')->group
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
+    // Pemberitahuan internal (SYS-01), untuk semua peran
+    Route::controller(NotificationController::class)->prefix('notifikasi')->name('notifications.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/baca-semua', 'readAll')->name('read-all');
+        Route::post('/{id}/buka', 'open')->name('open');
+    });
+
     // Dashboard Admin dan manajemen armada (tahap 5)
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
@@ -61,6 +69,16 @@ Route::middleware(['auth', 'active'])->group(function () {
                 ->names('users');
         });
         Route::post('pemesanan/{booking}/sopir', [Admin\AssignmentController::class, 'store'])->middleware('permission:drivers.manage')->name('bookings.driver');
+
+        // Promo dan testimoni (WEB-01, WEB-02)
+        Route::middleware('permission:settings.manage')->group(function () {
+            Route::resource('promo', Admin\PromoController::class)->except(['show', 'create'])->parameters(['promo' => 'promo'])->names('promos');
+            Route::resource('testimoni', Admin\TestimonialController::class)->except(['show', 'create'])->parameters(['testimoni' => 'testimonial'])->names('testimonials');
+            Route::patch('testimoni/{testimonial}/tayang', [Admin\TestimonialController::class, 'toggle'])->name('testimonials.toggle');
+        });
+
+        // Log aktivitas (SYS-02)
+        Route::get('log-aktivitas', [Admin\ActivityLogController::class, 'index'])->middleware('permission:activity-logs.view')->name('activity.index');
 
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings.edit');

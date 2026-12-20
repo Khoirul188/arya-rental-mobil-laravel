@@ -36,6 +36,10 @@ class BookingController extends Controller
 
         $booking = $bookings->create($car, $data);
 
+        \App\Support\Notice::toPermission('bookings.approve', 'Pemesanan baru '.$booking->booking_code,
+            $booking->customer->name.' memesan '.$car->name.', '.$booking->start_at->format('d/m/Y H:i').' - '.$booking->end_at->format('d/m/Y H:i'),
+            route('admin.bookings.show', $booking));
+
         // Redirect agar memuat ulang halaman tidak mengirim pengajuan dua kali.
         return redirect()->route('booking.done')->with('booking_id', $booking->id);
     }

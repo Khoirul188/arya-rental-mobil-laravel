@@ -29,6 +29,8 @@ class Booking extends Model
         'driver_fee_per_day',
         'driver_fee_total',
         'discount_amount',
+        'promo_id',
+        'promo_code',
         'total_price',
         'booking_status',
         'notes',
@@ -52,6 +54,11 @@ class Booking extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function promo(): BelongsTo
+    {
+        return $this->belongsTo(Promo::class);
     }
 
     public function car(): BelongsTo

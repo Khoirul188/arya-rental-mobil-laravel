@@ -52,6 +52,7 @@ class AdminBookingRequest extends FormRequest
                     $fail('Lama sewa maksimal 90 hari.');
                 }
             }],
+            'promo_code' => ['nullable', 'string', 'max:30'],
             'pickup_location' => ['required', 'string', 'max:255'],
             'return_location' => ['required', 'string', 'max:255'],
             'ktp' => ['exclude_unless:rental_type,self_drive', 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
