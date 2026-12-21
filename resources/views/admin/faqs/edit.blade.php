@@ -1,5 +1,6 @@
 <x-layouts.panel title="Ubah FAQ">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>Ubah FAQ</h1><p><a class="link" href="{{ route('admin.faqs.index') }}">&larr; Kembali</a></p></div>
     </header>

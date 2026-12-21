@@ -1,5 +1,6 @@
 <x-layouts.panel title="Testimoni">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>Testimoni</h1><p>Hanya testimoni yang ditayangkan yang tampil di landing page (maksimal 4 terbaru). Tulis testimoni asli dari pelanggan Anda.</p></div>
     </header>

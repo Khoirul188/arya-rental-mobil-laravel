@@ -1,5 +1,6 @@
 <x-layouts.panel title="Ubah Promo">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>Ubah Promo</h1><p><a class="link" href="{{ route('admin.promos.index') }}">&larr; Kembali</a></p></div>
     </header>

@@ -1,5 +1,6 @@
 <x-layouts.panel title="FAQ">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>FAQ</h1><p>Pertanyaan yang sering diajukan, tampil di landing page. Contoh awal bisa Anda ubah atau hapus.</p></div>
     </header>

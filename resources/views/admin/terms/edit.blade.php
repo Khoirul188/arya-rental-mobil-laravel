@@ -1,5 +1,6 @@
 <x-layouts.panel title="Ketentuan Rental">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>Ketentuan Rental Mobil</h1><p>Tampil di landing page. Tulis satu butir per baris. Daftar yang dikosongkan tidak ditampilkan.</p></div>
     </header>

@@ -1,5 +1,6 @@
 <x-layouts.panel title="Promo">
   <div class="page">
+    <x-panel.content-tabs />
     <header class="page-head">
       <div><h1>Promo</h1><p>Tampil di landing page. Pelanggan bisa memasukkan kodenya saat memesan; potongan hanya berlaku untuk tarif mobil.</p></div>
     </header>
