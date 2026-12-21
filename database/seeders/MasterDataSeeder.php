@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Car;
 use App\Models\Category;
-use App\Models\Faq;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -67,10 +66,5 @@ class MasterDataSeeder extends Seeder
             // firstOrCreate: tidak menimpa pengaturan yang sudah diubah Admin.
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);
         }
-
-        Faq::updateOrCreate(
-            ['question' => 'Apakah harus membuat akun untuk memesan?'],
-            ['answer' => 'Tidak. Cukup isi formulir pemesanan.', 'sort_order' => 1],
-        );
     }
 }

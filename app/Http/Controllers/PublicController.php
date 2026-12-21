@@ -6,6 +6,7 @@ use App\Enums\CarStatus;
 use App\Enums\RentalType;
 use App\Models\Car;
 use App\Models\Category;
+use App\Models\Faq;
 use App\Models\Promo;
 use App\Models\Setting;
 use App\Models\Testimonial;
@@ -22,6 +23,9 @@ class PublicController extends Controller
         return view('site.home', [
             'site' => self::site(),
             'cars' => $this->activeCars()->orderBy('price_per_day')->take(6)->get(),
+            'faqs' => Faq::where('is_published', true)->orderBy('sort_order')->orderBy('id')->get(),
+            'terms' => \App\Support\Terms::forPublic(),
+            'termRules' => \App\Support\Terms::rules(),
             'promos' => Promo::current()->orderBy('ends_at')->take(3)->get(),
             'testimonials' => Testimonial::where('is_published', true)->latest()->take(4)->get(),
         ]);

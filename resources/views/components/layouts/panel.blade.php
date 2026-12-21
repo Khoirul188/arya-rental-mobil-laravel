@@ -67,6 +67,10 @@
         <a @class(['nav-link', 'active' => request()->routeIs('admin.promos.*')]) href="{{ route('admin.promos.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H4a2 2 0 0 0-2 2v8l10 10 10-10z"/><path d="m9 9 6 6M9.5 9.5h.01M14.5 14.5h.01"/></svg> Promo</a>
         <a @class(['nav-link', 'active' => request()->routeIs('admin.testimonials.*')]) href="{{ route('admin.testimonials.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Testimoni</a>
         @endcan
+        @can('settings.manage')
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.terms.*')]) href="{{ route('admin.terms.edit') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l2 2 4-4"/></svg> Ketentuan</a>
+        <a @class(['nav-link', 'active' => request()->routeIs('admin.faqs.*')]) href="{{ route('admin.faqs.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg> FAQ</a>
+        @endcan
         @can('activity-logs.view')
         <a @class(['nav-link', 'active' => request()->routeIs('admin.activity.*')]) href="{{ route('admin.activity.index') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg> Log Aktivitas</a>
         @endcan

@@ -74,6 +74,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::middleware('permission:settings.manage')->group(function () {
             Route::resource('promo', Admin\PromoController::class)->except(['show', 'create'])->parameters(['promo' => 'promo'])->names('promos');
             Route::resource('testimoni', Admin\TestimonialController::class)->except(['show', 'create'])->parameters(['testimoni' => 'testimonial'])->names('testimonials');
+            Route::resource('faq', Admin\FaqController::class)->except(['show', 'create'])->parameters(['faq' => 'faq'])->names('faqs');
+            Route::get('ketentuan', [Admin\TermsController::class, 'edit'])->name('terms.edit');
+            Route::put('ketentuan', [Admin\TermsController::class, 'update'])->name('terms.update');
             Route::patch('testimoni/{testimonial}/tayang', [Admin\TestimonialController::class, 'toggle'])->name('testimonials.toggle');
         });
 

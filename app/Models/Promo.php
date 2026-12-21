@@ -14,6 +14,7 @@ class Promo extends Model
         'code',
         'title',
         'description',
+        'image_path',
         'discount_type',
         'discount_value',
         'starts_at',

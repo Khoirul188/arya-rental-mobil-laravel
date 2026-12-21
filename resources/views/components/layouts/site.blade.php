@@ -52,6 +52,7 @@
         <a href="{{ route('fleet') }}" @class(['active' => request()->routeIs('fleet*')])>Armada</a>
         <a href="{{ route('home') }}#layanan">Layanan</a>
         <a href="{{ route('booking.status') }}" @class(['active' => request()->routeIs('booking.status')])>Cek Pemesanan</a>
+        <a href="{{ route('home') }}#faq">FAQ</a>
         <a href="#kontak">Kontak</a>
       </nav>
       <a class="btn quote-btn" href="{{ route('home') }}#cari">Tanya Harga</a>
@@ -70,8 +71,7 @@
 
   <footer id="kontak">
     <div class="wrap foot">
-      <div><a class="logo" href="{{ route('home') }}" aria-label="Arya Rental"><img src="{{ asset('images/logo-arya-rental.svg') }}" width="40"
-          height="35" alt="">
+      <div><a class="logo" href="{{ route('home') }}" aria-label="Arya Rental"><svg viewBox="0 0 56 52" aria-hidden="true">
             <path d="M20 0h16l20 52H42L28 14 14 52H0Z" fill="#111" />
             <path d="M15 36h30l5 10H11Z" fill="#ff4e01" />
           </svg><span><b>ARYA</b><b>RENTAL</b></span></a>

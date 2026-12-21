@@ -4,7 +4,7 @@
       <div><h1>Ubah Promo</h1><p><a class="link" href="{{ route('admin.promos.index') }}">&larr; Kembali</a></p></div>
     </header>
 
-    <form class="panel form" method="POST" action="{{ route('admin.promos.update', $promo) }}">
+    <form class="panel form" method="POST" enctype="multipart/form-data" action="{{ route('admin.promos.update', $promo) }}">
       @csrf @method('PUT')
       @include('admin.promos.fields')
       <p class="full muted">Perubahan tidak mengubah pemesanan yang sudah memakai promo ini.</p>

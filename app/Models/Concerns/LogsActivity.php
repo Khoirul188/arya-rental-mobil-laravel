@@ -25,7 +25,7 @@ trait LogsActivity
         'description' => 'deskripsi', 'category_id' => 'kategori', 'amount' => 'jumlah', 'expense_date' => 'tanggal',
         'value' => 'nilai', 'title' => 'judul', 'discount_type' => 'jenis diskon', 'discount_value' => 'nilai diskon',
         'starts_at' => 'mulai', 'ends_at' => 'selesai', 'is_published' => 'tayang', 'customer_name' => 'nama pelanggan',
-        'content' => 'isi', 'rating' => 'bintang', 'code' => 'kode', 'category' => 'kategori', 'features' => 'fasilitas',
+        'content' => 'isi', 'rating' => 'bintang', 'code' => 'kode', 'category' => 'kategori', 'features' => 'fasilitas', 'image_path' => 'gambar', 'photo_path' => 'foto', 'question' => 'pertanyaan', 'answer' => 'jawaban', 'sort_order' => 'urutan',
     ];
 
     public static function bootLogsActivity(): void

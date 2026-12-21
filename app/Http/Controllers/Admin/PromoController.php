@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Promo;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,9 @@ class PromoController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Promo::create($this->validated($request));
+        $data = $this->validated($request);
+        $data['image_path'] = $request->hasFile('image') ? Media::store($request->file('image'), 'promos') : null;
+        Promo::create($data);
 
         return back()->with('status', 'Promo ditambahkan.');
     }
@@ -33,7 +36,20 @@ class PromoController extends Controller
 
     public function update(Request $request, Promo $promo): RedirectResponse
     {
-        $promo->update($this->validated($request, $promo));
+        $data = $this->validated($request, $promo);
+        $old = $promo->image_path;
+
+        if ($request->hasFile('image')) {
+            $data['image_path'] = Media::store($request->file('image'), 'promos');
+        } elseif ($request->boolean('remove_image')) {
+            $data['image_path'] = null;
+        }
+
+        $promo->update($data);
+
+        if ($old && $old !== $promo->image_path) {
+            Media::delete($old);
+        }
 
         return redirect()->route('admin.promos.index')->with('status', 'Promo diperbarui.');
     }
@@ -42,6 +58,7 @@ class PromoController extends Controller
     public function destroy(Promo $promo): RedirectResponse
     {
         $promo->delete();
+        Media::delete($promo->image_path);
 
         return back()->with('status', 'Promo dihapus.');
     }
@@ -61,17 +78,19 @@ class PromoController extends Controller
             'starts_at' => ['required', 'date_format:Y-m-d'],
             'ends_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_at'],
             'is_active' => ['nullable', 'boolean'],
-        ], [
+            'image' => Media::rule(),
+        ], Media::messages('image') + [
             'code.regex' => 'Kode hanya boleh huruf besar, angka, dan tanda hubung.',
             'code.unique' => 'Kode promo sudah dipakai.',
             'discount_value.max' => 'Diskon persen maksimal 100.',
             'ends_at.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
         ], [
             'code' => 'kode', 'title' => 'judul', 'discount_type' => 'jenis diskon', 'discount_value' => 'nilai diskon',
-            'starts_at' => 'tanggal mulai', 'ends_at' => 'tanggal selesai',
+            'starts_at' => 'tanggal mulai', 'ends_at' => 'tanggal selesai', 'image' => 'gambar',
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+        unset($data['image']);
 
         return $data;
     }

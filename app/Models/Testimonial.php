@@ -12,6 +12,7 @@ class Testimonial extends Model
     protected $fillable = [
         'customer_name',
         'content',
+        'photo_path',
         'rating',
         'is_published',
     ];

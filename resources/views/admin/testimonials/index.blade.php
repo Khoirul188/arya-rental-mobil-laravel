@@ -4,7 +4,7 @@
       <div><h1>Testimoni</h1><p>Hanya testimoni yang ditayangkan yang tampil di landing page (maksimal 4 terbaru). Tulis testimoni asli dari pelanggan Anda.</p></div>
     </header>
 
-    <form class="panel form" method="POST" action="{{ route('admin.testimonials.store') }}">
+    <form class="panel form" method="POST" enctype="multipart/form-data" action="{{ route('admin.testimonials.store') }}">
       @csrf
       @include('admin.testimonials.fields', ['testimonial' => null])
       <div class="full"><button class="btn">+ Tambah Testimoni</button></div>
@@ -17,7 +17,7 @@
           <tbody>
             @forelse ($testimonials as $testimonial)
               <tr>
-                <td data-label="Pelanggan"><b>{{ $testimonial->customer_name }}</b></td>
+                <td data-label="Pelanggan"><span class="with-thumb">@if ($testimonial->photo_path)<img class="round" src="{{ \App\Support\Media::url($testimonial->photo_path) }}" alt="" loading="lazy">@endif<b>{{ $testimonial->customer_name }}</b></span></td>
                 <td data-label="Testimoni">{{ \Illuminate\Support\Str::limit($testimonial->content, 110) }}</td>
                 <td data-label="Bintang">{{ $testimonial->rating }}/5</td>
                 <td data-label="Status"><span class="status {{ $testimonial->is_published ? 'active' : '' }}"><i></i>{{ $testimonial->is_published ? 'Tayang' : 'Disembunyikan' }}</span></td>

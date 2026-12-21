@@ -223,11 +223,20 @@
           <div class="promo-grid">
             @foreach ($promos as $promo)
               <article class="promo-card reveal">
-                <span class="off">{{ $promo->discountLabel() }}</span>
-                <h3>{{ $promo->title }}</h3>
-                @if ($promo->description)<p>{{ $promo->description }}</p>@endif
-                <span class="code" aria-label="Kode promo">{{ $promo->code }}</span>
-                <small>Berlaku sampai {{ $promo->ends_at->format('d/m/Y') }}. Masukkan kode saat memesan.</small>
+                <div class="promo-media">
+                  @if ($promo->image_path)
+                    <img src="{{ \App\Support\Media::url($promo->image_path) }}" alt="Promo {{ $promo->title }}" loading="lazy">
+                  @else
+                    <div class="promo-fallback" aria-hidden="true"><small>PROMO</small><span>{{ $promo->discountLabel() }}</span></div>
+                  @endif
+                </div>
+                <div class="promo-body">
+                  <span class="off">{{ $promo->discountLabel() }}</span>
+                  <h3>{{ $promo->title }}</h3>
+                  @if ($promo->description)<p>{{ $promo->description }}</p>@endif
+                  <span class="code" aria-label="Kode promo">{{ $promo->code }}</span>
+                  <small>Berlaku sampai {{ $promo->ends_at->format('d/m/Y') }}. Masukkan kode saat memesan.</small>
+                </div>
               </article>
             @endforeach
           </div>
@@ -242,7 +251,17 @@
             <p class="sub">Testimoni</p>
             <h2>Apa kata pelanggan kami</h2>
           </div>
-          <div class="avatar-wrap"><div class="avatar initial" aria-hidden="true">&ldquo;</div></div>
+          <div class="avatar-wrap">
+            @foreach ($testimonials as $testimonial)
+              <div class="avatar" @if (! $loop->first) hidden @endif>
+                @if ($testimonial->photo_path)
+                  <img src="{{ \App\Support\Media::url($testimonial->photo_path) }}" alt="Foto {{ $testimonial->customer_name }}" loading="lazy">
+                @else
+                  <svg viewBox="0 0 24 24" role="img" aria-label="Avatar {{ $testimonial->customer_name }}"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1z"/></svg>
+                @endif
+              </div>
+            @endforeach
+          </div>
           <div class="slider"><span class="mark" aria-hidden="true">&ldquo;</span>
             <div>
               @foreach ($testimonials as $testimonial)
@@ -253,6 +272,55 @@
           <div class="dots">
             @foreach ($testimonials as $testimonial)
               <button type="button" aria-label="Testimoni {{ $loop->iteration }}" @if ($loop->first) aria-current="true" @endif></button>
+            @endforeach
+          </div>
+        </div>
+      </section>
+      @endif
+
+      <section class="terms-section" id="ketentuan">
+        <div class="wrap">
+          <div class="head reveal">
+            <p class="sub">Ketentuan</p>
+            <h2>Ketentuan Umum Rental Mobil</h2>
+          </div>
+          <div class="terms-grid">
+            @foreach (['self_drive' => 'Syarat Sewa Lepas Kunci', 'with_driver' => 'Syarat Sewa Dengan Sopir'] as $type => $title)
+              <article class="terms-card reveal">
+                <h3>{{ $title }}</h3>
+                @foreach (\App\Support\Terms::GROUPS as $group => $label)
+                  @if (! empty($terms[$type][$group]))
+                    <h4>{{ $label }}</h4>
+                    <ul class="terms-list {{ $group }}">
+                      @foreach ($terms[$type][$group] as $item)<li>{{ $item }}</li>@endforeach
+                    </ul>
+                  @endif
+                @endforeach
+              </article>
+            @endforeach
+          </div>
+          <article class="terms-card terms-rules reveal">
+            <h3>Aturan Waktu dan Pembayaran</h3>
+            <ul class="terms-list rules">
+              @foreach ($termRules as $rule)<li>{{ $rule }}</li>@endforeach
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      @if ($faqs->isNotEmpty())
+      <section class="faq-section" id="faq">
+        <div class="wrap">
+          <div class="head reveal">
+            <p class="sub">FAQ</p>
+            <h2>Frequently Asked Questions</h2>
+          </div>
+          <div class="faq-list reveal">
+            @foreach ($faqs as $faq)
+              <details class="faq-item">
+                <summary>{{ $faq->question }}</summary>
+                <p>{!! nl2br(e($faq->answer)) !!}</p>
+              </details>
             @endforeach
           </div>
         </div>

@@ -4,7 +4,7 @@
       <div><h1>Promo</h1><p>Tampil di landing page. Pelanggan bisa memasukkan kodenya saat memesan; potongan hanya berlaku untuk tarif mobil.</p></div>
     </header>
 
-    <form class="panel form" method="POST" action="{{ route('admin.promos.store') }}">
+    <form class="panel form" method="POST" enctype="multipart/form-data" action="{{ route('admin.promos.store') }}">
       @csrf
       @include('admin.promos.fields', ['promo' => null])
       <div class="full"><button class="btn">+ Tambah Promo</button></div>
@@ -19,7 +19,7 @@
               @php $live = $promo->is_active && $promo->starts_at->lte(today()) && $promo->ends_at->gte(today()); @endphp
               <tr>
                 <td data-label="Kode"><span class="plate">{{ $promo->code }}</span></td>
-                <td data-label="Promo"><span><b>{{ $promo->title }}</b>@if ($promo->description)<br><small class="muted">{{ $promo->description }}</small>@endif</span></td>
+                <td data-label="Promo"><span class="with-thumb">@if ($promo->image_path)<img src="{{ \App\Support\Media::url($promo->image_path) }}" alt="" loading="lazy">@endif<span><b>{{ $promo->title }}</b>@if ($promo->description)<br><small class="muted">{{ $promo->description }}</small>@endif</span></span></td>
                 <td data-label="Potongan">{{ $promo->discountLabel() }}</td>
                 <td data-label="Periode">{{ $promo->starts_at->format('d/m/Y') }} - {{ $promo->ends_at->format('d/m/Y') }}</td>
                 <td data-label="Status"><span class="status {{ $live ? 'active' : '' }}"><i></i>{{ ! $promo->is_active ? 'Nonaktif' : ($live ? 'Berlaku' : ($promo->starts_at->gt(today()) ? 'Belum mulai' : 'Berakhir')) }}</span></td>

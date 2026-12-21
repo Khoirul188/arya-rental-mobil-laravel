@@ -53,5 +53,6 @@ class Activity
         'setting' => 'Pengaturan',
         'promo' => 'Promo',
         'testimonial' => 'Testimoni',
+        'faq' => 'FAQ',
     ];
 }

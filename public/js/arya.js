@@ -35,9 +35,11 @@ if ('IntersectionObserver' in window) {
 // Slider testimoni
 const slides = document.querySelectorAll('.slide');
 const dots = document.querySelectorAll('.dots button');
+const avatars = document.querySelectorAll('.avatar-wrap .avatar');
 
 dots.forEach((dot, index) => dot.addEventListener('click', () => {
   slides.forEach((slide, i) => (slide.hidden = i !== index));
+  avatars.forEach((avatar, i) => (avatar.hidden = i !== index));
   dots.forEach((item, i) => (i === index ? item.setAttribute('aria-current', 'true') : item.removeAttribute('aria-current')));
 }));
 
