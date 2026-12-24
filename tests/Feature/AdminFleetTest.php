@@ -43,7 +43,7 @@ class AdminFleetTest extends TestCase
             'brand' => 'Daihatsu',
             'model' => 'Xenia',
             'license_plate' => 'k 9999  zz',
-            'year' => 2024,
+            'year' => 2024, 'odometer' => 12000,
             'transmission' => 'manual',
             'fuel_type' => 'bensin',
             'passenger_capacity' => 7,

@@ -131,6 +131,10 @@ class RentalService
                 $this->refuse('Jam serah terima bentrok dengan jadwal lain mobil ini.');
             }
 
+            if ($data['odometer'] < $car->odometer) {
+                $this->refuse('Odometer tidak boleh lebih kecil dari odometer mobil ('.number_format($car->odometer, 0, ',', '.').' km). Jika angka mobil keliru, minta Admin memperbaikinya di data mobil.');
+            }
+
             $guarantee = $data['guarantee_type'] ?? 'none';
 
             if ($booking->rental_type !== RentalType::SelfDrive) {
@@ -204,6 +208,9 @@ class RentalService
                 'return_photo' => $path,
             ]);
             $this->inspect($booking, $staff, 'return', $date, $data['condition'], $data['condition_notes'] ?? null, $path);
+
+            // Odometer mobil mengikuti angka akhir. Disimpan tanpa log: ini bagian dari pengembalian, bukan ubah manual.
+            $car->forceFill(['odometer' => max((int) $car->odometer, (int) $data['odometer'])])->saveQuietly();
 
             DriverService::release($booking, true);
 

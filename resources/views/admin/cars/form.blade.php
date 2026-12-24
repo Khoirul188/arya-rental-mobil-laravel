@@ -31,6 +31,7 @@
       <label>Merek<input name="brand" value="{{ old('brand', $car->brand) }}" maxlength="50" required></label>
       <label>Model<input name="model" value="{{ old('model', $car->model) }}" maxlength="50" required></label>
       <label>Plat nomor<input name="license_plate" value="{{ old('license_plate', $car->license_plate) }}" maxlength="15" required placeholder="K 1234 AB"></label>
+      <label>Odometer saat ini (km)<input type="number" name="odometer" value="{{ old('odometer', $car->odometer) }}" min="0" max="5000000" required></label>
       <label>Tahun<input type="number" name="year" value="{{ old('year', $car->year) }}" min="1990" max="{{ now()->year + 1 }}" required></label>
       <label>Transmisi
         <select name="transmission" required>

@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\CarStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CarRequest;
+use App\Models\Booking;
 use App\Models\Car;
 use App\Models\Category;
 use App\Support\CarGallery;
@@ -45,7 +46,7 @@ class CarController extends Controller
 
     public function create(): View
     {
-        return $this->form(new Car(['status' => CarStatus::Active, 'year' => now()->year, 'passenger_capacity' => 5]));
+        return $this->form(new Car(['status' => CarStatus::Active, 'odometer' => 0, 'year' => now()->year, 'passenger_capacity' => 5]));
     }
 
     public function store(CarRequest $request): RedirectResponse
@@ -71,7 +72,17 @@ class CarController extends Controller
     {
         // Slug tidak diubah agar alamat halaman mobil di website tetap sama.
         // Harga baru tidak mengubah booking lama, karena harga disalin ke tabel bookings.
-        $car->update($request->carData());
+        $data = $request->carData();
+
+        // Odometer hanya diubah Admin (route ini khusus Admin), dan tidak saat mobil sedang disewa:
+        // pada saat itu angkanya ditentukan oleh catatan serah terima dan pengembalian.
+        if ((int) $data['odometer'] !== (int) $car->odometer
+            && Booking::where('car_id', $car->id)->whereHas('handover')->whereDoesntHave('rentalReturn')
+                ->where('booking_status', BookingStatus::Approved)->exists()) {
+            return back()->withInput()->withErrors(['odometer' => 'Mobil sedang disewa, jadi odometernya belum bisa diubah. Angkanya diperbarui otomatis saat pengembalian dicatat.']);
+        }
+
+        $car->update($data);
 
         return redirect()->route('admin.cars.edit', $car)->with('status', 'Data mobil disimpan.');
     }

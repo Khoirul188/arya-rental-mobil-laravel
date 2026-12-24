@@ -60,7 +60,8 @@
         @csrf
         <p class="full"><b>Catat serah terima</b></p>
         <label>Waktu diambil<input type="datetime-local" name="handover_date" value="{{ old('handover_date', now()->format('Y-m-d\TH:i')) }}" required></label>
-        <label>Odometer (km)<input type="number" name="odometer" min="0" value="{{ old('odometer') }}" required></label>
+        <label>Odometer (km)<input type="number" name="odometer" min="{{ $booking->car->odometer }}" value="{{ old('odometer', $booking->car->odometer) }}" required>
+          <small class="muted">Terisi dari odometer mobil. Ubah hanya jika angka di dasbor berbeda.</small></label>
         <label>Bahan bakar
           <select name="fuel_level">
             @for ($level = 8; $level >= 0; $level--)<option value="{{ $level }}" @selected((int) old('fuel_level', 8) === $level)>{{ $fuel($level) }}</option>@endfor
@@ -92,7 +93,8 @@
           <p class="full">Sekarang sudah lewat {{ $duration($late['minutes']) }} dari jadwal. Denda jika kembali sekarang: <b>{{ $rupiah($late['fee']) }}</b></p>
         @endif
         <label>Waktu kembali<input type="datetime-local" name="return_date" value="{{ old('return_date', now()->format('Y-m-d\TH:i')) }}" required></label>
-        <label>Odometer (km)<input type="number" name="odometer" min="{{ $handover->odometer }}" value="{{ old('odometer') }}" required></label>
+        <label>Odometer akhir (km)<input type="number" name="odometer" min="{{ $handover->odometer }}" value="{{ old('odometer', $handover->odometer) }}" required>
+          <small class="muted">Terisi dari odometer awal ({{ number_format($handover->odometer, 0, ',', '.') }} km). Ganti dengan angka di dasbor sekarang.</small></label>
         <label>Bahan bakar
           <select name="fuel_level">
             @for ($level = 8; $level >= 0; $level--)<option value="{{ $level }}" @selected((int) old('fuel_level', $handover->fuel_level) === $level)>{{ $fuel($level) }}</option>@endfor

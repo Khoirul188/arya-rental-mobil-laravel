@@ -36,6 +36,7 @@ class CarRequest extends FormRequest
             'model' => ['required', 'string', 'max:50'],
             'license_plate' => ['required', 'string', 'max:15', Rule::unique('cars', 'license_plate')->ignore($this->route('car'))],
             'year' => ['required', 'integer', 'min:1990', 'max:'.(now()->year + 1)],
+            'odometer' => ['required', 'integer', 'min:0', 'max:5000000'],
             'transmission' => ['required', Rule::in(array_keys(self::TRANSMISSIONS))],
             'fuel_type' => ['required', Rule::in(array_keys(self::FUELS))],
             'passenger_capacity' => ['required', 'integer', 'min:1', 'max:60'],
@@ -58,7 +59,7 @@ class CarRequest extends FormRequest
     {
         return [
             'category_id' => 'kategori', 'name' => 'nama mobil', 'brand' => 'merek', 'model' => 'model',
-            'license_plate' => 'plat nomor', 'year' => 'tahun', 'transmission' => 'transmisi',
+            'license_plate' => 'plat nomor', 'year' => 'tahun', 'odometer' => 'odometer', 'transmission' => 'transmisi',
             'fuel_type' => 'bahan bakar', 'passenger_capacity' => 'jumlah kursi',
             'price_per_day' => 'harga per hari', 'status' => 'status',
         ];

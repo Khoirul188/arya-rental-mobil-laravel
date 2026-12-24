@@ -21,7 +21,7 @@ trait LogsActivity
 
     private const ACTIVITY_LABELS = [
         'name' => 'nama', 'phone' => 'telepon', 'address' => 'alamat', 'is_active' => 'aktif', 'price_per_day' => 'harga/hari',
-        'license_plate' => 'plat', 'transmission' => 'transmisi', 'fuel_type' => 'bahan bakar', 'passenger_capacity' => 'kursi',
+        'license_plate' => 'plat', 'odometer' => 'odometer (km)', 'transmission' => 'transmisi', 'fuel_type' => 'bahan bakar', 'passenger_capacity' => 'kursi',
         'description' => 'deskripsi', 'category_id' => 'kategori', 'amount' => 'jumlah', 'expense_date' => 'tanggal',
         'value' => 'nilai', 'title' => 'judul', 'discount_type' => 'jenis diskon', 'discount_value' => 'nilai diskon',
         'starts_at' => 'mulai', 'ends_at' => 'selesai', 'is_published' => 'tayang', 'customer_name' => 'nama pelanggan',

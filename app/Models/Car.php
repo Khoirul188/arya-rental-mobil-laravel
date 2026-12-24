@@ -24,6 +24,7 @@ class Car extends Model
         'model',
         'license_plate',
         'year',
+        'odometer',
         'transmission',
         'fuel_type',
         'passenger_capacity',
