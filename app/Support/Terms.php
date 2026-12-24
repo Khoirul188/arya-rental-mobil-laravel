@@ -82,6 +82,8 @@ class Terms
             'Terlambat mengembalikan lebih dari '.RentalService::toleranceMinutes().' menit dikenai denda '.RentalService::latePercent().'% dari tarif harian per jam.',
         ];
 
+        $rules[] = 'Pelanggan yang tidak datang mengambil mobil setelah jadwal mulai tidak mendapat pengembalian DP.';
+
         if (RentalService::guaranteeRequired()) {
             $rules[] = 'Lepas kunci memerlukan jaminan saat serah terima (uang tunai, motor, atau kartu identitas) yang dikembalikan setelah mobil kembali dan tagihan lunas.';
         }

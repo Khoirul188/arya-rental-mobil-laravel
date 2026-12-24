@@ -183,6 +183,9 @@ class RentalService
             $lateFee = empty($data['waive_late']) ? $late['fee'] : 0;
             $damage = (int) ($data['damage_fee'] ?? 0);
             $other = (int) ($data['additional_fee'] ?? 0);
+            $outstation = (int) ($data['outstation_fee'] ?? 0);
+            $fuelFee = (int) ($data['fuel_fee'] ?? 0);
+            $toll = (int) ($data['toll_fee'] ?? 0);
 
             $booking->rentalReturn()->create([
                 'staff_id' => $staff->id,
@@ -192,8 +195,11 @@ class RentalService
                 'late_minutes' => $late['minutes'],
                 'late_fee' => $lateFee,
                 'damage_fee' => $damage,
+                'outstation_fee' => $outstation,
+                'fuel_fee' => $fuelFee,
+                'toll_fee' => $toll,
                 'additional_fee' => $other,
-                'total_additional_fee' => $lateFee + $damage + $other,
+                'total_additional_fee' => $lateFee + $damage + $outstation + $fuelFee + $toll + $other,
                 'condition_notes' => $data['condition_notes'] ?? null,
                 'return_photo' => $path,
             ]);

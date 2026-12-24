@@ -153,6 +153,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Serah terima dan pengembalian (tahap 8)
         Route::controller(Admin\RentalController::class)->group(function () {
             Route::get('serah-terima', 'index')->middleware('permission:bookings.view')->name('rentals.index');
+            Route::post('pemesanan/{booking}/tidak-datang', 'noShow')->middleware('permission:handovers.manage')->name('bookings.no-show');
             Route::post('pemesanan/{booking}/serah-terima', 'handover')->middleware('permission:handovers.manage')->name('bookings.handover');
             Route::get('pemesanan/{booking}/foto/{kind}', 'photo')->whereIn('kind', ['serah', 'kembali'])->middleware('permission:handovers.manage')->name('bookings.photo');
             Route::middleware('permission:returns.manage')->group(function () {

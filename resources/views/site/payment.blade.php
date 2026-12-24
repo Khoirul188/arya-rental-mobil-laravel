@@ -57,6 +57,8 @@
             <p class="wa-note">Ingin bayar tunai? Hubungi Admin.</p>
           @elseif ($booking->booking_status->value === 'pending')
             <p class="notice">Pembayaran dibuka setelah pemesanan disetujui Admin.</p>
+          @elseif ($booking->booking_status->value === 'no_show')
+            <p class="notice">Pemesanan ditandai tidak datang. DP tidak dikembalikan sesuai ketentuan. Hubungi Admin jika ada kekeliruan.</p>
           @elseif ($booking->booking_status->value === 'expired')
             <p class="notice">Batas pembayaran sudah lewat. Silakan buat pemesanan baru.</p>
           @endif

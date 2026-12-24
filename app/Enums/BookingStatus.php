@@ -10,6 +10,7 @@ enum BookingStatus: string
     case Cancelled = 'cancelled';
     case Completed = 'completed';
     case Expired = 'expired';
+    case NoShow = 'no_show';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum BookingStatus: string
             self::Cancelled => 'Dibatalkan',
             self::Completed => 'Selesai',
             self::Expired => 'Kedaluwarsa',
+            self::NoShow => 'Tidak datang',
         };
     }
 }

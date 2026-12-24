@@ -28,7 +28,7 @@
                 'pending' => '',
                 default => 'bad',
             };
-            $reason = in_array($booking->booking_status->value, ['rejected', 'cancelled'], true)
+            $reason = in_array($booking->booking_status->value, ['rejected', 'cancelled', 'no_show'], true)
                 ? $booking->statusHistories->sortByDesc('id')->first()?->description
                 : null;
           @endphp

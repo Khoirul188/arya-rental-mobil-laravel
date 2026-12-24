@@ -110,7 +110,7 @@ class PaymentController extends Controller
 
     public function invoice(Booking $booking)
     {
-        abort_unless(in_array($booking->booking_status, [BookingStatus::Approved, BookingStatus::Completed, BookingStatus::Cancelled], true), 404);
+        abort_unless(in_array($booking->booking_status, [BookingStatus::Approved, BookingStatus::Completed, BookingStatus::Cancelled, BookingStatus::NoShow], true), 404);
         $booking->load(['car' => fn ($q) => $q->withTrashed(), 'customer', 'payments', 'rentalReturn']);
 
         return \App\Support\Pdf::download('pdf.invoice', ['booking' => $booking, 'summary' => PaymentService::summary($booking), 'site' => PublicController::site()], 'invoice-'.$booking->booking_code.'.pdf');

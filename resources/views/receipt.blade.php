@@ -46,7 +46,7 @@
         @endforeach
         <tr><td>Total sewa</td><td>{{ $rupiah($summary['rent']) }}</td></tr>
         @if ($summary['fees'] > 0)
-          @foreach (['late_fee' => 'Denda terlambat', 'damage_fee' => 'Biaya kerusakan', 'additional_fee' => 'Biaya lain'] as $field => $label)
+          @foreach (['late_fee' => 'Denda terlambat', 'damage_fee' => 'Biaya kerusakan', 'outstation_fee' => 'Biaya luar kota', 'fuel_fee' => 'Biaya BBM', 'toll_fee' => 'Biaya tol dan parkir', 'additional_fee' => 'Biaya lain'] as $field => $label)
             @if ($booking->rentalReturn->$field > 0)
               <tr><td>{{ $label }}</td><td>{{ $rupiah($booking->rentalReturn->$field) }}</td></tr>
             @endif

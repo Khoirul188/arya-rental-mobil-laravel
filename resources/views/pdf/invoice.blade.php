@@ -54,7 +54,7 @@
       <tr><td>Diskon</td><td class="right">-{{ $rupiah($booking->discount_amount) }}</td></tr>
     @endif
     @if ($return)
-      @foreach (['late_fee' => 'Denda terlambat', 'damage_fee' => 'Biaya kerusakan', 'additional_fee' => 'Biaya lain'] as $field => $label)
+      @foreach (['late_fee' => 'Denda terlambat', 'damage_fee' => 'Biaya kerusakan', 'outstation_fee' => 'Biaya luar kota', 'fuel_fee' => 'Biaya BBM', 'toll_fee' => 'Biaya tol dan parkir', 'additional_fee' => 'Biaya lain'] as $field => $label)
         @if ($return->$field > 0)<tr><td>{{ $label }}</td><td class="right">{{ $rupiah($return->$field) }}</td></tr>@endif
       @endforeach
     @endif

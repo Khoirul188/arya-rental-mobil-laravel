@@ -83,6 +83,16 @@ class PaymentService
         ];
     }
 
+    /** Dana yang masih boleh dikembalikan. Pada pelanggan tidak datang, DP ditahan. */
+    public static function refundable(Booking $booking): int
+    {
+        $summary = self::summary($booking);
+
+        return $booking->booking_status === BookingStatus::NoShow
+            ? max(0, $summary['net'] - $summary['dp'])
+            : max(0, $summary['net']);
+    }
+
     public static function hasPending(Booking $booking): bool
     {
         return $booking->payments()->where('payment_status', PaymentStatus::Pending)->exists();
@@ -149,12 +159,14 @@ class PaymentService
     public function refund(Booking $booking, User $admin, int $amount, PaymentMethod $method, ?string $note, ?UploadedFile $proof = null): Payment
     {
         return $this->withProof($booking, $method, $proof, function (Booking $booking, ?string $path) use ($admin, $amount, $method, $note) {
-            if (! in_array($booking->booking_status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
+            if (! in_array($booking->booking_status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired, BookingStatus::NoShow], true)) {
                 $this->refuse('Batalkan pemesanannya dulu sebelum mengembalikan dana.');
             }
 
-            if ($amount > self::summary($booking)['net']) {
-                $this->refuse('Nominal melebihi dana yang sudah diterima.');
+            if ($amount > self::refundable($booking)) {
+                $this->refuse($booking->booking_status === BookingStatus::NoShow
+                    ? 'Pelanggan tidak datang, jadi DP tidak dikembalikan. Yang bisa dikembalikan hanya kelebihan di atas DP.'
+                    : 'Nominal melebihi dana yang sudah diterima.');
             }
 
             return $this->create($booking, PaymentType::Refund, $amount, $method, $this->verifiedBy($admin) + ['notes' => $note, 'proof_image' => $path]);

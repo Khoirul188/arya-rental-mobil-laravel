@@ -7,6 +7,7 @@ use App\Enums\BookingStatus;
 use App\Enums\RentalType;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Services\BookingService;
 use App\Services\DriverService;
 use App\Services\RentalService;
 use Illuminate\Http\RedirectResponse;
@@ -68,13 +69,16 @@ class RentalController extends Controller
         $data = $request->validate($this->common('return_date') + [
             'condition' => ['required', 'in:good,needs_repair'],
             'damage_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'outstation_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'fuel_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'toll_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'additional_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'waive_late' => ['nullable', 'boolean'],
         ], $this->messages());
 
         // Biaya, pembebasan denda, dan kerusakan harus ada penjelasannya.
         if (blank($data['condition_notes'] ?? null)
-            && (($data['damage_fee'] ?? 0) > 0 || ($data['additional_fee'] ?? 0) > 0 || ! empty($data['waive_late']) || $data['condition'] === 'needs_repair')) {
+            && (($data['damage_fee'] ?? 0) > 0 || ($data['additional_fee'] ?? 0) > 0 || ($data['outstation_fee'] ?? 0) > 0 || ($data['fuel_fee'] ?? 0) > 0 || ($data['toll_fee'] ?? 0) > 0 || ! empty($data['waive_late']) || $data['condition'] === 'needs_repair')) {
             return back()->withInput()->withErrors(['condition_notes' => 'Tulis catatan untuk menjelaskan biaya, pembebasan denda, atau kerusakan.']);
         }
 
@@ -89,6 +93,14 @@ class RentalController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    public function noShow(Request $request, Booking $booking, BookingService $bookings): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:300']]);
+        $bookings->noShow($booking, $request->user(), $data['note'] ?? null);
+
+        return back()->with('status', 'Pemesanan ditandai tidak datang. DP tidak dikembalikan, jadwal mobil sudah dibebaskan.');
     }
 
     public function complete(Request $request, Booking $booking): RedirectResponse

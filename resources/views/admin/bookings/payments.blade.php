@@ -67,7 +67,7 @@
   @can('payments.record')
     @php
       $canRecord = $approved && $summary['remaining'] > 0 && ! $booking->payments->contains('payment_status', \App\Enums\PaymentStatus::Pending);
-      $canRefund = ! $approved && ! $pending && $summary['net'] > 0 && auth()->user()->can('payments.verify');
+      $canRefund = ! $approved && ! $pending && \App\Services\PaymentService::refundable($booking) > 0 && auth()->user()->can('payments.verify');
     @endphp
     @if ($canRecord || $canRefund)
       <form class="form record" method="POST" enctype="multipart/form-data" data-confirm="Simpan? Catatan uang tidak bisa dihapus."
@@ -88,7 +88,7 @@
             </select></label>
           <label class="full" data-custom>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $summary['remaining'] }}" value="{{ old('amount') }}"></label>
         @else
-          <label>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ $summary['net'] }}" value="{{ old('amount') }}" required></label>
+          <label>Nominal (Rp)<input type="number" name="amount" min="1" max="{{ \App\Services\PaymentService::refundable($booking) }}" value="{{ old('amount') }}" required></label>
         @endif
         <label>Metode
           <select name="method" data-method>

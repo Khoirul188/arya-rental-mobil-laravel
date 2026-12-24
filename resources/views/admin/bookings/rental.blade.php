@@ -40,6 +40,9 @@
         <dt>Terlambat</dt><dd>{{ $returned->late_minutes ? $duration($returned->late_minutes) : 'Tidak' }}</dd>
         <dt>Denda terlambat</dt><dd>{{ $rupiah($returned->late_fee) }}</dd>
         <dt>Kerusakan</dt><dd>{{ $rupiah($returned->damage_fee) }}</dd>
+        @foreach (['outstation_fee' => 'Biaya luar kota', 'fuel_fee' => 'Biaya BBM', 'toll_fee' => 'Biaya tol dan parkir'] as $field => $label)
+          @if ($returned->$field > 0)<dt>{{ $label }}</dt><dd>{{ $rupiah($returned->$field) }}</dd>@endif
+        @endforeach
         <dt>Biaya lain</dt><dd>{{ $rupiah($returned->additional_fee) }}</dd>
         <dt>Total tambahan</dt><dd><b>{{ $rupiah($returned->total_additional_fee) }}</b></dd>
         @can('handovers.manage')
@@ -102,11 +105,28 @@
           </select>
         </label>
         <label>Biaya kerusakan (Rp)<input type="number" name="damage_fee" min="0" value="{{ old('damage_fee', 0) }}"></label>
-        <label>Biaya lain, mis. BBM (Rp)<input type="number" name="additional_fee" min="0" value="{{ old('additional_fee', 0) }}"></label>
+        <label>Biaya luar kota (Rp)<input type="number" name="outstation_fee" min="0" value="{{ old('outstation_fee', 0) }}"></label>
+        <label>Biaya BBM (Rp)<input type="number" name="fuel_fee" min="0" value="{{ old('fuel_fee', 0) }}"></label>
+        <label>Biaya tol dan parkir (Rp)<input type="number" name="toll_fee" min="0" value="{{ old('toll_fee', 0) }}"></label>
+        <label>Biaya lain (Rp)<input type="number" name="additional_fee" min="0" value="{{ old('additional_fee', 0) }}"></label>
+        <p class="full muted">BBM awal {{ $fuel($handover->fuel_level) }}. Isi biaya BBM jika bensin kembali kurang dari awal dan pelanggan menanggungnya; biaya luar kota, tol, dan parkir diisi jika ditagihkan.</p>
         <label class="full">Foto mobil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-shrink required></label>
         <label class="full">Catatan (wajib jika ada biaya, kerusakan, atau denda dibebaskan)<textarea name="condition_notes" rows="2" maxlength="1000">{{ old('condition_notes') }}</textarea></label>
         <label class="full tick"><input type="checkbox" name="waive_late" value="1" @checked(old('waive_late'))> Bebaskan denda terlambat</label>
         <div class="full"><button class="btn">Simpan Pengembalian</button></div>
+      </form>
+    @endcan
+  @endif
+
+  @if ($approved && ! $handover && $booking->start_at->isPast())
+    @can('handovers.manage')
+      <form class="form record" method="POST" action="{{ route('admin.bookings.no-show', $booking) }}"
+            data-confirm="Tandai pelanggan tidak datang? DP tidak dikembalikan dan jadwal mobil dibebaskan. Tidak bisa dibatalkan.">
+        @csrf
+        <p class="full"><b>Pelanggan tidak datang</b></p>
+        <p class="full muted">Jadwal mulai sudah lewat dan mobil belum diserahkan. DP tetap diterima; kelebihan di atas DP bisa dikembalikan di bagian Pembayaran.</p>
+        <label class="full">Catatan (opsional)<input type="text" name="note" maxlength="300" value="{{ old('note') }}" placeholder="Misalnya: sudah dihubungi lewat WhatsApp, tidak ada jawaban"></label>
+        <div class="full"><button class="btn dark">Tandai Tidak Datang</button></div>
       </form>
     @endcan
   @endif

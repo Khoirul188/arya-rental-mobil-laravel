@@ -250,6 +250,37 @@ class BookingService
         });
     }
 
+    /**
+     * Pelanggan tidak datang mengambil mobil. Hanya setelah jadwal mulai lewat dan sebelum serah terima.
+     * DP tidak dikembalikan; uang yang masuk melebihi DP boleh dikembalikan lewat menu Pembayaran.
+     */
+    public function noShow(Booking $booking, User $staff, ?string $note = null): void
+    {
+        $kept = min(PaymentService::summary($booking)['net'], PaymentService::summary($booking)['dp']);
+        $description = 'Pelanggan tidak datang.'
+            .($kept > 0 ? ' DP Rp'.number_format($kept, 0, ',', '.').' tidak dikembalikan.' : '')
+            .($note ? ' '.$note : '');
+
+        $this->transition($booking, [BookingStatus::Approved], BookingStatus::NoShow, $staff, $description, function (Booking $booking) {
+            if ($booking->handover()->exists()) {
+                $this->refuse('Mobil sudah diserahkan, jadi tidak bisa ditandai tidak datang.');
+            }
+
+            if ($booking->start_at->isFuture()) {
+                $this->refuse('Jadwal mulai belum tiba ('.$booking->start_at->format('d/m/Y H:i').'). Tandai tidak datang setelah jadwal lewat, atau batalkan jika pelanggan membatalkan.');
+            }
+
+            if (PaymentService::hasPending($booking)) {
+                $this->refuse('Masih ada bukti pembayaran yang menunggu diperiksa. Selesaikan dulu pemeriksaannya.');
+            }
+
+            DriverService::release($booking, false);
+        });
+
+        \App\Support\Notice::toPermission('bookings.approve', 'Pelanggan tidak datang '.$booking->booking_code,
+            'Pemesanan ditandai tidak datang dan jadwal mobil dibebaskan.', route('admin.bookings.show', $booking));
+    }
+
     private function transition(Booking $booking, array $from, BookingStatus $to, User $admin, ?string $note, ?callable $check = null): void
     {
         DB::transaction(function () use ($booking, $from, $to, $admin, $note, $check) {
