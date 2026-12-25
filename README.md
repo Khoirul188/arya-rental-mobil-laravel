@@ -15,7 +15,7 @@ Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armad
 
 ### Dashboard Admin
 
-![Dashboard Admin](docs/screenshots/admin-dashboard.png)
+![Dashboard Admin](docs/screenshots/admin-dashboard.jpg)
 
 
 
