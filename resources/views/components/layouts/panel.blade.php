@@ -113,5 +113,6 @@
   </div>
   <script src="{{ asset('js/panel.js') }}" defer></script>
   <script src="{{ asset('js/shrink.js') }}" defer></script>
+  <script src="{{ asset('js/password-toggle.js') }}" defer></script>
 </body>
 </html>

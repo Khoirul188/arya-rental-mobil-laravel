@@ -89,7 +89,7 @@ class AccessMatrixTest extends TestCase
     private array $public = [
         'home', 'fleet', 'fleet.show', 'booking.store', 'booking.status', 'booking.check', 'booking.done',
         'booking.payment', 'booking.payment.store', 'booking.invoice', 'booking.receipt', 'login', 'login.store',
-        'logout', 'password.confirm', 'password.confirm.store', 'password.confirmation',
+        'logout', 'password.request', 'password.email', 'password.reset', 'password.update', 'password.confirm', 'password.confirm.store', 'password.confirmation',
     ];
 
     private array $params = [];

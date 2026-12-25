@@ -66,4 +66,13 @@ class User extends Authenticatable
     {
         return $this->name.' ('.$this->email.')';
     }
+
+    /** Akun nonaktif tidak dikirimi tautan reset (dan reset-nya juga ditolak di ResetUserPassword). */
+    public function sendPasswordResetNotification($token): void
+    {
+        if ($this->is_active) {
+            // Email selalu berbahasa Indonesia (teks bawaan framework diterjemahkan lewat lang/id.json).
+            $this->notify((new \Illuminate\Auth\Notifications\ResetPassword($token))->locale('id'));
+        }
+    }
 }

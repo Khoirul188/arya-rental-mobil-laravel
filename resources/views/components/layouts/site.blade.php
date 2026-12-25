@@ -29,16 +29,11 @@
           <path
             d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />
         </svg> {{ $site['emergency'] }} (DARURAT)</span>
-      <div class="social"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
-        </svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
-          <rect x="2" y="4" width="20" height="16" rx="2" />
-        </svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m21 21-4.34-4.34" />
-          <circle cx="11" cy="11" r="8" />
-        </svg></div>
+      <a class="top-login" href="{{ route('dashboard') }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+          <path d="m10 17 5-5-5-5" />
+          <path d="M15 12H3" />
+        </svg>@auth Dashboard @else Login @endauth</a>
     </div>
   </div>
 
@@ -54,6 +49,7 @@
         <a href="{{ route('booking.status') }}" @class(['active' => request()->routeIs('booking.status')])>Cek Pemesanan</a>
         <a href="{{ route('home') }}#faq">FAQ</a>
         <a href="#kontak">Kontak</a>
+        <a class="menu-login" href="{{ route('dashboard') }}">@auth Dashboard @else Login @endauth</a>
       </nav>
       <a class="btn quote-btn" href="{{ route('home') }}#cari">Tanya Harga</a>
       <button class="burger" id="burger" type="button" aria-label="Buka menu" aria-expanded="false"><svg class="i"

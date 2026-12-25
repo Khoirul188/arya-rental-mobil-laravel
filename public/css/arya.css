@@ -184,6 +184,38 @@
       gap: 14px
     }
 
+    /* Tombol Login kecil di pojok kanan atas */
+    .topbar .top-login {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border: 1px solid rgba(255, 255, 255, .85);
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      line-height: 1.4;
+      transition: background .2s, color .2s
+    }
+
+    .topbar .top-login .i {
+      width: 15px;
+      height: 15px;
+      stroke-width: 1.8
+    }
+
+    .topbar .top-login:hover {
+      background: #fff;
+      color: var(--orange)
+    }
+
+    /* Di ponsel top bar disembunyikan, jadi Login pindah ke menu. */
+    .menu .menu-login {
+      display: none
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -1618,6 +1650,12 @@
     @media (max-width:680px) {
       .topbar {
         display: none
+      }
+
+      .menu .menu-login {
+        display: block;
+        font-weight: 700;
+        color: var(--orange)
       }
 
       .wrap {

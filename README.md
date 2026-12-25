@@ -1,58 +1,130 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Arya Rental
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armada, pemesanan, cek status) dan dashboard internal untuk Admin, Staf, Sopir, dan Pemilik. Dibangun dari PRD v1.1 sebagai proyek belajar Laravel.
 
-## About Laravel
+- **Stack:** Laravel 13 · PHP 8.3 · MySQL 8 · Laravel Fortify (login) · spatie/laravel-permission (peran & izin) · Dompdf (PDF) · CSS/JS tulisan tangan (tanpa build step, tema oranye `#FF4E01`)
+- **Lingkungan pengembangan:** Laragon (Windows)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Publik** — katalog armada & filter, harga per kategori, pemesanan (lepas kunci / dengan sopir) dengan unggah KTP/SIM, kode booking acak, cek status via kode + WhatsApp, unggah bukti pembayaran, blog, promo, testimoni, ketentuan rental, FAQ.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Admin** — CRUD kategori/mobil/foto/harga/odometer, pemesanan (setuju/tolak/batal/perpanjang/tidak datang), pemesanan manual untuk pelanggan walk-in/WhatsApp, pembayaran (DP, pelunasan, bebas, refund, verifikasi bukti), serah terima & pengembalian (denda terlambat, kerusakan, biaya luar kota/BBM/tol, potong jaminan), penugasan sopir, perawatan mobil, pengeluaran, laporan PDF/Excel, invoice & kuitansi PDF, pelanggan & riwayat, konten (Promo/Testimoni/Ketentuan/FAQ), pengaturan, pengguna, notifikasi, log aktivitas.
 
-## Learning Laravel
+**Staf** — pemesanan, perpanjangan, serah terima, pengembalian, inspeksi (tanpa persetujuan/pembayaran kecuali diberi izin). **Sopir** — tugas & jadwal miliknya, mulai/selesai tugas. **Pemilik** — dashboard & laporan (hanya baca).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Instalasi (Laragon)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prasyarat: Laragon dengan PHP ≥ 8.3, MySQL/MariaDB, Composer; ekstensi `gd`, `mbstring`, `zip`, `fileinfo`, `pdo_mysql` aktif.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cd D:\rental mobil\arya-rental
+composer install
+copy .env.example .env
+php artisan key:generate
+```
+Buat database `arya_rental` (HeidiSQL/phpMyAdmin), lalu di `.env`:
+```
+APP_URL=http://arya-rental.test
+DB_DATABASE=arya_rental
+DB_USERNAME=root
+DB_PASSWORD=
+```
+```bash
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve        # atau buka http://arya-rental.test lewat Laragon
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Akun contoh (hanya env `local`/`testing`)
+| Peran | Email | Password |
+|---|---|---|
+| Admin | admin@aryarental.test | password |
+| Staf | staff@aryarental.test | password |
+| Sopir | driver@aryarental.test | password |
+| Pemilik | owner@aryarental.test | password |
 
-## Contributing
+Login di `/login` (atau tombol **Login** di pojok kanan atas landing page); `/dashboard` mengarahkan sesuai peran. **Ganti/hapus akun ini sebelum produksi** — di produksi akun contoh tidak dibuat.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Lupa password (reset lewat email)
+Di halaman login klik **Lupa password?** → masukkan email → tautan reset (berlaku 60 menit, sekali pakai) dikirim ke email itu.
 
-## Code of Conduct
+Secara bawaan `.env` memakai `MAIL_MAILER=log`, jadi email **tidak benar-benar terkirim**, hanya ditulis ke `storage/logs/laravel.log` (cari baris `reset-password/...`). Untuk mengirim email sungguhan isi SMTP di `.env`, misalnya:
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=emailanda@gmail.com
+MAIL_PASSWORD=sandi-aplikasi-16-karakter
+MAIL_FROM_ADDRESS=emailanda@gmail.com
+MAIL_FROM_NAME="Arya Rental"
+APP_NAME="Arya Rental"
+```
+(Gmail butuh verifikasi 2 langkah + *App Password*; untuk uji coba bisa memakai Mailtrap.) Setelah mengubah `.env` jalankan `php artisan config:clear`. Jika akun lupa password dan email belum diatur, Admin tetap bisa memulihkan lewat `php artisan arya:buat-admin`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Data demo
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+Membuat 14 pemesanan fiktif dengan segala status, perawatan, pengeluaran. Hanya jalan di local/testing dan berhenti bila sudah ada pemesanan.
 
-## Security Vulnerabilities
+### Penjadwal (wajib untuk kedaluwarsa otomatis)
+Pemesanan yang belum bayar DP lewat batas waktu akan kedaluwarsa lewat `bookings:expire` (tiap 5 menit). Selama pengembangan jalankan di terminal terpisah:
+```bash
+php artisan schedule:work
+```
+Di server: cron `* * * * * cd /path/arya-rental && php artisan schedule:run >> /dev/null 2>&1`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Produksi — daftar periksa
 
-## License
+1. `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` memakai **HTTPS**, password database kuat.
+2. `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, `php artisan storage:link`, `php artisan config:cache route:cache view:cache`.
+3. Buat Admin pertama: `php artisan arya:buat-admin email@domain.com --name="Nama Anda"` (password min. 10 karakter; juga dipakai untuk reset password Admin yang lupa).
+4. Pasang cron penjadwal (di atas). Document root server = folder `public/`.
+5. Dokumen KTP/SIM dan bukti bayar disimpan di disk **privat** dan hanya bisa dibuka lewat route berotorisasi; jangan arahkan web server ke `storage/app`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Pengujian
+
+```bash
+php artisan test
+```
+203 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. Detail dan temuan: `PANDUAN_tahap_13.md`.
+
+## Backup & restore database
+
+```bash
+mysqldump -u root arya_rental > backup-2026-12-25.sql
+mysql -u root arya_rental_restore < backup-2026-12-25.sql
+```
+Cadangkan juga `storage/app/private` (dokumen & bukti bayar) dan `storage/app/public` (foto mobil, logo). Prosedur dump→restore sudah diuji (jumlah baris cocok).
+
+## Struktur singkat
+
+```
+app/Console/Commands   bookings:expire, arya:buat-admin
+app/Http/Controllers   Public/, Admin/, Driver/, Owner/ ...
+app/Services           BookingService, PaymentService, RentalService, DriverService,
+                       MaintenanceService, ReportService  (logika bisnis)
+app/Support            RentalPolicy, Pdf, Xlsx
+app/Models             Booking, Car, Payment, RentalHandover, RentalReturn, ...
+database/seeders       RolePermissionSeeder, UserSeeder, DemoSeeder
+resources/views        public/ , panel/ , pdf/
+public/css             arya.css (publik), panel.css (dashboard)
+tests/Feature          AccessMatrix, FullFlow, Security, QueryScaling, ...
+```
+
+## Aturan bisnis penting
+
+- Pemesanan bentrok jadwal pada satu mobil: hanya satu yang bisa disetujui (dijaga transaksi + kunci baris, diuji paralel).
+- DP default dan batas waktu bayar diatur di Pengaturan (`dp_percent`, `due_hours`).
+- **Tidak datang:** DP hangus; kelebihan bayar di atas DP bisa direfund.
+- Odometer mobil terisi otomatis di serah terima/pengembalian; edit manual hanya Admin, dicatat di Log Aktivitas, dan terkunci saat mobil disewa.
+- Biaya tambahan: denda terlambat, kerusakan, luar kota, BBM, tol; kerusakan/denda dapat dipotong dari jaminan.
+
+## Selisih dari PRD & hal yang belum ada
+
+Landing satu halaman (bukan `/layanan`, `/tentang-kami`, `/kontak` terpisah); Staf berbagi `/admin/*`; tabel `contacts` belum dipakai (tanpa form kontak); tanpa Tailwind/Alpine/Chart.js; anti-spam hanya throttling; reset password lewat email (AUTH-04) kini **sudah ada**; kirim email sungguhan perlu SMTP diatur di `.env`.
+
+## Dokumentasi pengerjaan
+
+Panduan per tahap: `PANDUAN_tahap_1-3.md` … `PANDUAN_tahap_13.md`, `PANDUAN_reset_password.md`, serta `PRD_v1.1.md`.

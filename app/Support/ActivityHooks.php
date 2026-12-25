@@ -13,6 +13,7 @@ use App\Models\RentalReturn;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Event;
 
 /**
@@ -95,6 +96,7 @@ class ActivityHooks
 
         Event::listen(Login::class, fn (Login $e) => Activity::record('auth.login', $e->user, 'Masuk ke dashboard', $e->user->getAuthIdentifier()));
         Event::listen(Logout::class, fn (Logout $e) => $e->user && Activity::record('auth.logout', $e->user, 'Keluar dari dashboard', $e->user->getAuthIdentifier()));
+        Event::listen(PasswordReset::class, fn (PasswordReset $e) => Activity::record('auth.password_reset', $e->user, 'Mengatur ulang password lewat tautan email', $e->user->getAuthIdentifier()));
         Event::listen(Failed::class, fn (Failed $e) => Activity::record('auth.failed', null, 'Gagal masuk dengan email '.($e->credentials['email'] ?? '-'), null));
     }
 }

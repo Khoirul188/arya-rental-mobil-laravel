@@ -288,3 +288,11 @@ i.out{background:#2a78d6}
 .plain-list{margin:12px 0 0;padding-left:20px;display:grid;gap:6px}
 .form h2.full{margin:10px 0 0;font-size:.95rem}
 .content-tabs{margin-bottom:18px}
+
+/* Tombol lihat/sembunyikan password (dipasang otomatis oleh js/password-toggle.js) */
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{padding-right:44px}
+.pw-toggle{position:absolute;top:0;right:0;height:100%;width:42px;display:grid;place-items:center;background:none;border:0;border-radius:0 5px 5px 0;color:var(--muted);cursor:pointer;padding:0}
+.pw-toggle:hover{color:var(--orange)}
+.pw-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.login-box .forgot{text-align:center;font-size:.78rem;color:var(--orange)}
