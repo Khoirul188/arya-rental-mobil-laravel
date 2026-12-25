@@ -100,7 +100,7 @@ Di server: cron `* * * * * cd /path/arya-rental && php artisan schedule:run >> /
 ```bash
 php artisan test
 ```
-204 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. Detail dan temuan: [`docs/panduan/21-tahap-13-pengujian-menyeluruh.md`](docs/panduan/21-tahap-13-pengujian-menyeluruh.md).
+204 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. 
 
 ## Backup & restore database
 
