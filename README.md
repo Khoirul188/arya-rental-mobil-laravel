@@ -5,6 +5,44 @@ Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armad
 - **Stack:** Laravel 13 · PHP 8.3 · MySQL 8 · Laravel Fortify (login) · spatie/laravel-permission (peran & izin) · Dompdf (PDF) · CSS/JS tulisan tangan (tanpa build step, tema oranye `#FF4E01`)
 - **Lingkungan pengembangan:** Laragon (Windows)
 
+## Tampilan Aplikasi
+
+> Tangkapan layar dari data demo fiktif; foto mobil dan hero memakai gambar pengganti.
+
+### Landing page (publik)
+
+![Beranda](docs/screenshots/landing-beranda.png)
+
+| Armada | Detail & form pemesanan |
+|---|---|
+| ![Armada](docs/screenshots/publik-armada.png) | ![Detail mobil dan form pemesanan](docs/screenshots/publik-detail-pesan.png) |
+
+| Cek pemesanan | Login | Tampilan ponsel |
+|---|---|---|
+| ![Cek pemesanan](docs/screenshots/publik-cek-pemesanan.png) | ![Login](docs/screenshots/login.png) | ![Landing di ponsel](docs/screenshots/landing-ponsel.png) |
+
+### Dashboard Admin
+
+![Dashboard Admin](docs/screenshots/admin-dashboard.png)
+
+| Pemesanan | Detail pemesanan |
+|---|---|
+| ![Daftar pemesanan](docs/screenshots/admin-pemesanan.png) | ![Detail pemesanan](docs/screenshots/admin-pemesanan-detail.png) |
+
+| Jadwal | Mobil |
+|---|---|
+| ![Jadwal](docs/screenshots/admin-jadwal.png) | ![Daftar mobil](docs/screenshots/admin-mobil.png) |
+
+| Laporan | Konten (Promo, Testimoni, Ketentuan, FAQ) | Log aktivitas |
+|---|---|---|
+| ![Laporan](docs/screenshots/admin-laporan.png) | ![Konten](docs/screenshots/admin-konten.png) | ![Log aktivitas](docs/screenshots/admin-log.png) |
+
+### Dashboard Staf, Pemilik, dan Sopir
+
+| Staf | Pemilik | Sopir (ponsel) |
+|---|---|---|
+| ![Dashboard Staf](docs/screenshots/staf-dashboard.png) | ![Dashboard Pemilik](docs/screenshots/pemilik-dashboard.png) | ![Dashboard Sopir](docs/screenshots/sopir-dashboard.png) |
+
 ## Fitur
 
 **Publik** — katalog armada & filter, harga per kategori, pemesanan (lepas kunci / dengan sopir) dengan unggah KTP/SIM, kode booking acak, cek status via kode + WhatsApp, unggah bukti pembayaran, blog, promo, testimoni, ketentuan rental, FAQ.
@@ -47,7 +85,7 @@ php artisan serve        # atau buka http://arya-rental.test lewat Laragon
 Login di `/login` (atau tombol **Login** di pojok kanan atas landing page); `/dashboard` mengarahkan sesuai peran. **Ganti/hapus akun ini sebelum produksi** — di produksi akun contoh tidak dibuat.
 
 ### Lupa password (reset lewat email)
-Di halaman login klik **Lupa password?** → masukkan email → tautan reset (berlaku 60 menit, sekali pakai) dikirim ke email itu.
+Tautan **Lupa password?** di halaman login **hanya tampil bila email sungguhan sudah diatur** (`MAIL_MAILER` bukan `log`); selama masih `log` fitur ini tersembunyi dan alamatnya 404. Bisa dipaksa dengan `PASSWORD_RESET_ENABLED=true/false` di `.env`. Cara pakai: klik **Lupa password?** → masukkan email → tautan reset (berlaku 60 menit, sekali pakai) dikirim ke email itu.
 
 Secara bawaan `.env` memakai `MAIL_MAILER=log`, jadi email **tidak benar-benar terkirim**, hanya ditulis ke `storage/logs/laravel.log` (cari baris `reset-password/...`). Untuk mengirim email sungguhan isi SMTP di `.env`, misalnya:
 ```
@@ -88,7 +126,7 @@ Di server: cron `* * * * * cd /path/arya-rental && php artisan schedule:run >> /
 ```bash
 php artisan test
 ```
-203 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. Detail dan temuan: `PANDUAN_tahap_13.md`.
+204 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. Detail dan temuan: [`docs/panduan/21-tahap-13-pengujian-menyeluruh.md`](docs/panduan/21-tahap-13-pengujian-menyeluruh.md).
 
 ## Backup & restore database
 
@@ -127,4 +165,4 @@ Landing satu halaman (bukan `/layanan`, `/tentang-kami`, `/kontak` terpisah); St
 
 ## Dokumentasi pengerjaan
 
-Panduan per tahap: `PANDUAN_tahap_1-3.md` … `PANDUAN_tahap_13.md`, `PANDUAN_reset_password.md`, serta `PRD_v1.1.md`.
+Semua dokumen ada di folder [`docs/`](docs/README.md): [PRD v1.1](docs/PRD_v1.1.md) dan 23 panduan per tahap di [`docs/panduan/`](docs/panduan/) (setup, database, landing page, pemesanan, pembayaran, serah terima, sopir, laporan, pengujian, reset password), lengkap dengan daftar isinya.
