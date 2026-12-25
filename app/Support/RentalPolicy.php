@@ -21,7 +21,7 @@ class RentalPolicy
 
     public static function get(string $key): int
     {
-        $value = Setting::where('key', $key)->value('value');
+        $value = Setting::read($key);
 
         return $value === null || $value === '' ? self::DEFAULTS[$key] : (int) $value;
     }

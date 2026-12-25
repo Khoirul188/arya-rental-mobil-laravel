@@ -355,7 +355,7 @@ class RentalService
 
     private static function setting(string $key): ?string
     {
-        $value = Setting::where('key', $key)->value('value');
+        $value = Setting::read($key);
 
         return $value === null || $value === '' ? null : $value;
     }

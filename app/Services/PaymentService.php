@@ -31,12 +31,12 @@ class PaymentService
 
     public static function dpPercent(): int
     {
-        return (int) (Setting::where('key', 'dp_percent')->value('value') ?: self::DEFAULT_DP_PERCENT);
+        return (int) (Setting::read('dp_percent') ?: self::DEFAULT_DP_PERCENT);
     }
 
     public static function dueHours(): int
     {
-        return (int) (Setting::where('key', 'payment_due_hours')->value('value') ?: self::DEFAULT_DUE_HOURS);
+        return (int) (Setting::read('payment_due_hours') ?: self::DEFAULT_DUE_HOURS);
     }
 
     /**
@@ -61,13 +61,17 @@ class PaymentService
      *
      * @return array{rent:int, fees:int, total:int, paid:int, refunded:int, net:int, remaining:int, dp:int}
      */
-    public static function summary(Booking $booking): array
+    public static function summary(Booking $booking, bool $useLoaded = false): array
     {
-        $verified = $booking->payments()->where('payment_status', PaymentStatus::Verified)->get();
+        // $useLoaded: pakai relasi yang sudah dimuat (payments, rentalReturn) agar daftar panjang tidak
+        // menjalankan query per baris. Hanya dipakai pemanggil yang baru memuat relasinya.
+        $verified = $useLoaded
+            ? $booking->payments->where('payment_status', PaymentStatus::Verified)
+            : $booking->payments()->where('payment_status', PaymentStatus::Verified)->get();
         $refunded = (int) $verified->where('payment_type', PaymentType::Refund)->sum('amount');
         $paid = (int) $verified->sum('amount') - $refunded;
         $rent = (int) $booking->total_price;
-        $fees = (int) $booking->rentalReturn()->value('total_additional_fee');
+        $fees = $useLoaded ? (int) $booking->rentalReturn?->total_additional_fee : (int) $booking->rentalReturn()->value('total_additional_fee');
         $total = $rent + $fees;
 
         return [

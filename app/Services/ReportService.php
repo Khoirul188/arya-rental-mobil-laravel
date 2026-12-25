@@ -136,8 +136,8 @@ class ReportService
     public function now(): array
     {
         $out = Booking::where('booking_status', BookingStatus::Approved)->whereHas('handover')->whereDoesntHave('rentalReturn');
-        $remaining = $this->bookings()->where('booking_status', BookingStatus::Approved)->get()
-            ->map(fn (Booking $b) => PaymentService::summary($b)['remaining'])->filter();
+        $remaining = $this->bookings()->where('booking_status', BookingStatus::Approved)->with(['payments', 'rentalReturn'])->get()
+            ->map(fn (Booking $b) => PaymentService::summary($b, true)['remaining'])->filter();
 
         return [
             'cars' => Car::count(),
