@@ -13,35 +13,11 @@ Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armad
 
 ![Beranda](docs/screenshots/landing-beranda.png)
 
-| Armada | Detail & form pemesanan |
-|---|---|
-| ![Armada](docs/screenshots/publik-armada.png) | ![Detail mobil dan form pemesanan](docs/screenshots/publik-detail-pesan.png) |
-
-| Cek pemesanan | Login | Tampilan ponsel |
-|---|---|---|
-| ![Cek pemesanan](docs/screenshots/publik-cek-pemesanan.png) | ![Login](docs/screenshots/login.png) | ![Landing di ponsel](docs/screenshots/landing-ponsel.png) |
-
 ### Dashboard Admin
 
 ![Dashboard Admin](docs/screenshots/admin-dashboard.png)
 
-| Pemesanan | Detail pemesanan |
-|---|---|
-| ![Daftar pemesanan](docs/screenshots/admin-pemesanan.png) | ![Detail pemesanan](docs/screenshots/admin-pemesanan-detail.png) |
 
-| Jadwal | Mobil |
-|---|---|
-| ![Jadwal](docs/screenshots/admin-jadwal.png) | ![Daftar mobil](docs/screenshots/admin-mobil.png) |
-
-| Laporan | Konten (Promo, Testimoni, Ketentuan, FAQ) | Log aktivitas |
-|---|---|---|
-| ![Laporan](docs/screenshots/admin-laporan.png) | ![Konten](docs/screenshots/admin-konten.png) | ![Log aktivitas](docs/screenshots/admin-log.png) |
-
-### Dashboard Staf, Pemilik, dan Sopir
-
-| Staf | Pemilik | Sopir (ponsel) |
-|---|---|---|
-| ![Dashboard Staf](docs/screenshots/staf-dashboard.png) | ![Dashboard Pemilik](docs/screenshots/pemilik-dashboard.png) | ![Dashboard Sopir](docs/screenshots/sopir-dashboard.png) |
 
 ## Fitur
 
@@ -162,7 +138,3 @@ tests/Feature          AccessMatrix, FullFlow, Security, QueryScaling, ...
 ## Selisih dari PRD & hal yang belum ada
 
 Landing satu halaman (bukan `/layanan`, `/tentang-kami`, `/kontak` terpisah); Staf berbagi `/admin/*`; tabel `contacts` belum dipakai (tanpa form kontak); tanpa Tailwind/Alpine/Chart.js; anti-spam hanya throttling; reset password lewat email (AUTH-04) kini **sudah ada**; kirim email sungguhan perlu SMTP diatur di `.env`.
-
-## Dokumentasi pengerjaan
-
-Semua dokumen ada di folder [`docs/`](docs/README.md): [PRD v1.1](docs/PRD_v1.1.md) dan 23 panduan per tahap di [`docs/panduan/`](docs/panduan/) (setup, database, landing page, pemesanan, pembayaran, serah terima, sopir, laporan, pengujian, reset password), lengkap dengan daftar isinya.
