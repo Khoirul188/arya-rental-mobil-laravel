@@ -27,7 +27,9 @@
     <label>Email<input name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     <label class="check"><input type="checkbox" name="remember"> Ingat saya</label>
-    <a class="forgot" href="{{ route('password.request') }}">Lupa password?</a>
+    @if (Route::has('password.request'))
+      <a class="forgot" href="{{ route('password.request') }}">Lupa password?</a>
+    @endif
     <button type="submit" class="btn">Masuk</button>
   </form>
   <script src="{{ asset('js/password-toggle.js') }}" defer></script>

@@ -246,4 +246,33 @@ class PasswordResetTest extends TestCase
         $this->assertStringNotContainsString('having trouble', $html);
         $this->assertStringNotContainsString('Regards', $html);
     }
+
+    public function test_fitur_otomatis_tersembunyi_bila_email_belum_diatur(): void
+    {
+        $this->assertTrue(config('arya.password_reset'), 'phpunit.xml memakai MAIL_MAILER=array, jadi aktif');
+
+        $old = [$_ENV['MAIL_MAILER'] ?? null, $_SERVER['MAIL_MAILER'] ?? null];
+        try {
+            foreach (['log', 'smtp'] as $mailer) {
+                putenv("MAIL_MAILER={$mailer}");
+                $_ENV['MAIL_MAILER'] = $_SERVER['MAIL_MAILER'] = $mailer;
+                $this->refreshApplication();
+
+                $this->assertSame($mailer !== 'log', config('arya.password_reset'), "mailer {$mailer}");
+                $login = $this->get('/login')->assertOk();
+                if ($mailer === 'log') {
+                    $login->assertDontSee('Lupa password?');
+                    $this->get('/forgot-password')->assertNotFound();
+                    $this->post('/forgot-password', ['email' => 'staff@aryarental.test'])->assertStatus(404);
+                } else {
+                    $login->assertSee('Lupa password?');
+                }
+            }
+        } finally {
+            putenv('MAIL_MAILER=array');
+            $_ENV['MAIL_MAILER'] = $old[0] ?? 'array';
+            $_SERVER['MAIL_MAILER'] = $old[1] ?? 'array';
+            $this->refreshApplication();
+        }
+    }
 }

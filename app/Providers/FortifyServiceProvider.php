@@ -23,7 +23,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // Hanya login, logout, dan reset password lewat email: tanpa registrasi publik, 2FA, atau passkey.
         config([
-            'fortify.features' => [Features::resetPasswords()],
+            'fortify.features' => config('arya.password_reset') ? [Features::resetPasswords()] : [],
             'fortify.home' => '/dashboard',
             // Pembatas khusus form lupa/reset password (didefinisikan di boot()).
             'fortify.middleware' => ['web', 'throttle:auth-forms'],
