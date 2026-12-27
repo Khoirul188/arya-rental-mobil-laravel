@@ -9,7 +9,7 @@ Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armad
 
 > Tangkapan layar dari data demo fiktif; foto mobil dan hero memakai gambar pengganti.
 
-### Landing page (publik)
+### Landing page
 
 ![Beranda](docs/screenshots/landing-beranda.png)
 
