@@ -7,15 +7,41 @@ Aplikasi web manajemen rental mobil: situs publik untuk pelanggan (katalog armad
 
 ## Tampilan Aplikasi
 
+> Tangkapan layar dari data demo fiktif; foto mobil dan hero memakai gambar pengganti.
+
 ### Landing page (publik)
 
 ![Beranda](docs/screenshots/landing-beranda.png)
 
+| Armada | Detail & form pemesanan |
+|---|---|
+| ![Armada](docs/screenshots/publik-armada.png) | ![Detail mobil dan form pemesanan](docs/screenshots/publik-detail-pesan.png) |
+
+| Cek pemesanan | Login | Tampilan ponsel |
+|---|---|---|
+| ![Cek pemesanan](docs/screenshots/publik-cek-pemesanan.png) | ![Login](docs/screenshots/login.png) | ![Landing di ponsel](docs/screenshots/landing-ponsel.png) |
+
 ### Dashboard Admin
 
-![Dashboard Admin](docs/screenshots/admin-dashboard.jpg)
+![Dashboard Admin](docs/screenshots/admin-dashboard.png)
 
+| Pemesanan | Detail pemesanan |
+|---|---|
+| ![Daftar pemesanan](docs/screenshots/admin-pemesanan.png) | ![Detail pemesanan](docs/screenshots/admin-pemesanan-detail.png) |
 
+| Jadwal | Mobil |
+|---|---|
+| ![Jadwal](docs/screenshots/admin-jadwal.png) | ![Daftar mobil](docs/screenshots/admin-mobil.png) |
+
+| Laporan | Konten (Promo, Testimoni, Ketentuan, FAQ) | Log aktivitas |
+|---|---|---|
+| ![Laporan](docs/screenshots/admin-laporan.png) | ![Konten](docs/screenshots/admin-konten.png) | ![Log aktivitas](docs/screenshots/admin-log.png) |
+
+### Dashboard Staf, Pemilik, dan Sopir
+
+| Staf | Pemilik | Sopir (ponsel) |
+|---|---|---|
+| ![Dashboard Staf](docs/screenshots/staf-dashboard.png) | ![Dashboard Pemilik](docs/screenshots/pemilik-dashboard.png) | ![Dashboard Sopir](docs/screenshots/sopir-dashboard.png) |
 
 ## Fitur
 
@@ -100,7 +126,7 @@ Di server: cron `* * * * * cd /path/arya-rental && php artisan schedule:run >> /
 ```bash
 php artisan test
 ```
-204 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password. 
+204 tes (SQLite in-memory): hak akses semua peran, alur sewa penuh, keamanan (upload berbahaya, IDOR, XSS, mass-assignment, throttling), pertumbuhan query, reset password.
 
 ## Backup & restore database
 
